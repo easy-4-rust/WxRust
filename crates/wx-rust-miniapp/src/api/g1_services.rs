@@ -32,7 +32,7 @@ pub use wx_ma_analysis_service::WxMaAnalysisService;
 pub use wx_ma_code_service::WxMaCodeService;
 pub use wx_ma_express_service::WxMaExpressService;
 pub use wx_ma_kefu_service::WxMaKefuService;
-pub use wx_ma_media_service::WxMaMediaService;
+pub use wx_ma_media_service::{WxMaMediaFile, WxMaMediaService};
 pub use wx_ma_msg_service::WxMaMsgService;
 pub use wx_ma_security_service::WxMaSecurityService;
 pub use wx_ma_setting_service::WxMaSettingService;

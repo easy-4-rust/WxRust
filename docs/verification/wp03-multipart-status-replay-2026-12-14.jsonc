@@ -1,0 +1,781 @@
+{
+  "date": "2026-12-14",
+  "status": "P0-17 OPEN",
+  "behavior": "UNVERIFIED",
+  "replay": "ADAPTED",
+  "runs": {
+    "hc5": {
+      "rust_head": "cf8945fbe23cc0bbd40ec57ed3c963426683b94f",
+      "rust_dirty": true,
+      "source_sha256": "0fa14840be8975b6dfaedf37da0b42548e05f79e1a73b89c7dc758cdb0cb2067",
+      "fixtures_sha256": "0780307f84ee347455ecbe7cc1d741b578144a218c12d75a2f45b4ac6240cf5e",
+      "runtime_fixtures_sha256": "b1ae67c989fdad0da2349ef5d940b6a6ab6a1b85fd66fb536b2c11f405e1ce18",
+      "oracle_commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+      "java_class_sha256": {
+        "WxError": "548d25f27bbd369a001e8e811dfd85b99656e5c139c4e11913bcc19f79bee27d",
+        "WxMaServiceImpl": "db0bade10a5259f78095891d1ae671c0dbee16d8131ad5826eec63c23b26020e"
+      },
+      "rust_binary_sha256": "3440ed153aad3a6a97de36c332b05329ba009c002cc716cdcdd1381d0c082d46",
+      "apache_multipart_experimental": true,
+      "status": "DIFFERENT",
+      "counts": {
+        "DIFFERENT": 7
+      },
+      "report_path": "artifacts/phase1-diff/http-multipart-p017-20261214-hc5-03/report.json",
+      "report_sha256": "48a14b885b6d8c78a580075931c83e7e1fca681f4de9353d324192a3ca489363",
+      "exit_code": 1,
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 262,
+                "header_sha256": "c2a5db990681623bba9ac8f0b59e096c9bd6d79b5b3ad1fc5400d434f509be1e",
+                "body_sha256": "cfeba0af68c93993f913d69185804aaeec0c16f14fc01620d126bfdcf8cb709f",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 262,
+                "header_sha256": "271a76dbe1045759bf60e7e4bf930e22f2df6e7a3cfb3d72fab90318902c8200",
+                "body_sha256": "c32dbc82615028fe364dca1d286587895daa3c6a7c2d778320c0e9dbac143f6f",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "f4f4d6fe79e927e3cbdd6383ca3cd956fae44af90ec062dc2182798e6aa0b835",
+                "body_sha256": "fe4636870b0bedc824297d5a9b9dbb3d29b8ffda7a9a070aafb70fa90c706d88",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "b1795725dbc899bb4c744ee396432a1bec1b3d55a6201e684cc041cbda90bea1",
+                "body_sha256": "e56f610b54cc7e4d04e5ea4ed54f7f0a69098ce56bad2defb5d7f0068226eadb",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 617,
+                "header_sha256": "de8639a0952a44a86e3b59e5ff7412cb6bb5b8be98b762a7efba72dd722fd89f",
+                "body_sha256": "e1934306a31057ba7ccee748ddc9cca3873581f2266c9393c6f18c7fbb6b99e6",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 617,
+                "header_sha256": "c9960cff43ef6fff4daac053f8b502e97cc2e507997a7f3be2d6db4ef9435972",
+                "body_sha256": "961bdcf6a5b37c2f9b47738bf35a43fcb0e8ac084234bde371a2fddd367a7d30",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 754,
+                "header_sha256": "f832a39d002e6e97e939e1b73f3758ef9a200b78d1362887adce8d39a76ca93c",
+                "body_sha256": "ecd9797ef28272b6ceabf988e77897320508bec352fbe82e1a5146dc54a73d54",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 754,
+                "header_sha256": "b2252972f5ad84b212d7ff341a0d1036c3d860b08197bd28087d0e5c054b6edc",
+                "body_sha256": "0d9fb410ceb5cf3b78db26327471b13502adb1c56bd468d344b62edd71e24eb4",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "exception",
+            "exception": "me.chanjar.weixin.common.error.WxErrorException",
+            "cause": "me.chanjar.weixin.common.error.WxErrorException",
+            "category": null,
+            "error_code": 40013,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "9083403aae3e36bacbbc59d5ba8aa270077346f34caaf4f51f5ebcffbe37334d",
+                "body_sha256": "9f497f760e58f604b17e881df8856acf9343ca5167cd05ea70ce1e49466932b2",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "exception",
+            "exception": "WxErrorException::Wx",
+            "cause": null,
+            "category": null,
+            "error_code": 40013,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "edb071292e091abebfd27a16c9a4d7e557d81c2158dc940bd87e12b5828df00f",
+                "body_sha256": "ffc27c16d49ef7c8eccd426fb27aea1af1784d1c530f3485d9e1213d1459bf82",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "exception",
+            "exception": "me.chanjar.weixin.common.error.WxRuntimeException",
+            "cause": "org.apache.hc.client5.http.HttpResponseException",
+            "category": "http_status",
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "8ead3de1ebd1b69394cf92259ff956035cdc72d0154639b33ec737c139889484",
+                "body_sha256": "0d419b33644d852c6d7bc4ad4ab6132cbcf16bd38a83a2904a34e9ec1e79a13f",
+                "response_status": 503
+              }
+            ]
+          },
+          "rust": {
+            "kind": "exception",
+            "exception": "WxErrorException::Runtime",
+            "cause": null,
+            "category": "http_status",
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "9dce504ce74d52a3d098d547c2359a2f654b25a2069e93aec7f1bf3de80d5d19",
+                "body_sha256": "62a6876c3186ec3027b3588067d1797d1dc068f8700a4b8cf961f781c666dd02",
+                "response_status": 503
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "exception",
+            "exception": "me.chanjar.weixin.common.error.WxRuntimeException",
+            "cause": "java.nio.channels.ClosedChannelException",
+            "category": null,
+            "error_code": null,
+            "token_calls": 2,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "b599910ae50b967d25d9d78f94ca6cfdad896a333c720db932ffd2741a29966c",
+                "body_sha256": "d3004af75dc03154f7cb47c79bb007884b80ca9c5fcd4fa85db6c1c113458971",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 2,
+            "api_calls": 2,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "fc12be7caa679494225caa42a524765314c2cee5799e749388d5eaf4e2a5dd56",
+                "body_sha256": "11b7bb6520997689defcf61e0ea0f71f9e3fc9d5a54dcbe437a09c5d46aca1e1",
+                "response_status": 200
+              },
+              {
+                "body_bytes": 441,
+                "header_sha256": "3ba4565b8edddcb3fdc65ea1294015c992be6febb2ed063e430554e37dc79337",
+                "body_sha256": "c2731b2732d1147554cce12a07face33e03a3997825dcc9357c0be3be4797f01",
+                "response_status": 200
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "default": {
+      "rust_head": "cf8945fbe23cc0bbd40ec57ed3c963426683b94f",
+      "rust_dirty": true,
+      "source_sha256": "0fa14840be8975b6dfaedf37da0b42548e05f79e1a73b89c7dc758cdb0cb2067",
+      "fixtures_sha256": "0780307f84ee347455ecbe7cc1d741b578144a218c12d75a2f45b4ac6240cf5e",
+      "runtime_fixtures_sha256": "4fd097eb86b2b870f01525798c4a2c2a42b345b2f36375ac1665acde687cdc94",
+      "oracle_commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+      "java_class_sha256": {
+        "WxError": "548d25f27bbd369a001e8e811dfd85b99656e5c139c4e11913bcc19f79bee27d",
+        "WxMaServiceImpl": "db0bade10a5259f78095891d1ae671c0dbee16d8131ad5826eec63c23b26020e"
+      },
+      "rust_binary_sha256": "0fd0167905ce167ba87483cb848ec278c5784fab99e3160e9cbaf034ea67f335",
+      "apache_multipart_experimental": false,
+      "status": "DIFFERENT",
+      "counts": {
+        "DIFFERENT": 7
+      },
+      "report_path": "artifacts/phase1-diff/http-multipart-p017-20261214-default-03/report.json",
+      "report_sha256": "76c53e765dc5cdf5bd68aeb138a1e2e01ccddcd9970a69825965cd24857cd874",
+      "exit_code": 1,
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": true,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 262,
+                "header_sha256": "5aaa0ab23084ba191234c518497539ef8ed7438c52753d7d5309e14dd04c4a71",
+                "body_sha256": "931783c0407694617c81b3e3a60e147fd32376073dcee68923e34aa1c31521cb",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 284,
+                "header_sha256": "c48b324e17ec271597c7226e84753a8c088dbe7e890c5e0a694bf3b250a6140c",
+                "body_sha256": "970a1fd0a298b6b4ab9b9d8e3027c8175715855ddbe64996af5645612d6d39f0",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "c5be1662d53b81ab445ef65c7bc6313a6093ded7f7dd21697deb1d158e0ec47b",
+                "body_sha256": "cb7c8a9e7f3b40eabfaca5e7f875f542ac73fdfe3bae7d64398689225068fa6d",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 474,
+                "header_sha256": "d7471b1e8be52d942b7c94ecdf83ddc3104c6a68bd9ae934dbfc56657956ce56",
+                "body_sha256": "73205a0e735b22040a54565a9fed10d2f391e9d136104f279207f72b5b33d7ae",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 617,
+                "header_sha256": "d29fb4a29f2340b60c85578dcfa750a6cfcff1e281f59058133b5f830fd7f473",
+                "body_sha256": "f3d798e7a7e124c7b30a2b2d39fa9d4f4766dd5d39d52c6570aaa4474a84173f",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 487,
+                "header_sha256": "fe0fb3d41c5da0694eba59716e97ddebce8b6a7ebcf164739f2105a7fae9411d",
+                "body_sha256": "bbdd4726a5f394208c2d53286d406da64cb0c5b3292e2976a99e6a476b2ab332",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 754,
+                "header_sha256": "489fb9ec119f0afb294f2145bc5e8d0a4d8df2e8d48a1edd6dd503b379bf047c",
+                "body_sha256": "9441928bd6e2ac600faa627c81bb41ca998266181b8a5063091300fc43f052e6",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 809,
+                "header_sha256": "a4773ee9d479430173599b0064f38851282e40799b0b6329772cb8a94f20c458",
+                "body_sha256": "562cdbbb18142479186eb4b25f129ccc2ba4f01dd8c01b337d362d1c2cd0a07c",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "exception",
+            "exception": "me.chanjar.weixin.common.error.WxErrorException",
+            "cause": "me.chanjar.weixin.common.error.WxErrorException",
+            "category": null,
+            "error_code": 40013,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "838b07bb75b6fbda64b726ccd98a5c85ae89be9bfd787ad496bd6941855c0145",
+                "body_sha256": "0cc5d3b24aaa4e24c25eff8709d2e124743a6c59dd91a68d2c9f293509c08c63",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "exception",
+            "exception": "WxErrorException::Wx",
+            "cause": null,
+            "category": null,
+            "error_code": 40013,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 474,
+                "header_sha256": "e1444dc4097a8b4999578939f41aafd4ed26c552295ed2ad8de1729a685c88d7",
+                "body_sha256": "7881093e127397f6d1442af9ae45965a860a54df138eb6c77fe97f84447491a8",
+                "response_status": 200
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "exception",
+            "exception": "me.chanjar.weixin.common.error.WxRuntimeException",
+            "cause": "org.apache.hc.client5.http.HttpResponseException",
+            "category": "http_status",
+            "error_code": null,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "09b6735f90e1155a48d7fbad1a65748a15a6ffe71bb514ca132244bb01eacbce",
+                "body_sha256": "5e8dfe2dc14997c2a2eb69d01971677a3e92b00efec0ce537abc39f512a795b5",
+                "response_status": 503
+              }
+            ]
+          },
+          "rust": {
+            "kind": "exception",
+            "exception": "WxErrorException::Wx",
+            "cause": null,
+            "category": null,
+            "error_code": 40013,
+            "token_calls": 1,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 474,
+                "header_sha256": "853c491cd28b58d78156960a53b8cd308492139c7a686dfd1d828d9b7804a0cb",
+                "body_sha256": "87e92259b777ed3fa5152bea476d76a08e8c5fca63f48044f9a919d50bb661fe",
+                "response_status": 503
+              }
+            ]
+          }
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "raw_multipart_capture_equal": false,
+          "raw_http_header_block_equal": false,
+          "raw_part_header_fields_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "business_behavior_status": "UNVERIFIED",
+          "java": {
+            "kind": "exception",
+            "exception": "me.chanjar.weixin.common.error.WxRuntimeException",
+            "cause": "java.nio.channels.ClosedChannelException",
+            "category": null,
+            "error_code": null,
+            "token_calls": 2,
+            "api_calls": 1,
+            "uploads": [
+              {
+                "body_bytes": 441,
+                "header_sha256": "34a5037496cd5061da4ab0b8b53469d55129687ed6e9cf6227b4f9ba23c29ca4",
+                "body_sha256": "150385ad6fa1b8d94b4c8483243b3ff5398e1b8b58360c7a97db2d7135394f69",
+                "response_status": 200
+              }
+            ]
+          },
+          "rust": {
+            "kind": "value",
+            "exception": null,
+            "cause": null,
+            "category": null,
+            "error_code": null,
+            "token_calls": 2,
+            "api_calls": 2,
+            "uploads": [
+              {
+                "body_bytes": 474,
+                "header_sha256": "d96951f7c65552a41fc9e2aa18cab37ddf81ca91a26b20b172d52a2b79490f68",
+                "body_sha256": "1a1ad426000f63c8f569d2a4fd0bfbe12156d86bab7187eb2b8ff4e98d11d254",
+                "response_status": 200
+              },
+              {
+                "body_bytes": 474,
+                "header_sha256": "cec37d2f08fa8d70db2a1abb081ee1576a6e4b5c672aea2b50dd6a202576e000",
+                "body_sha256": "4e8958a2b58e1d1bf11e7cc907310d901d1c8a091ba98879e9b555e70dfaa991",
+                "response_status": 200
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "memory": {
+    "unit": "MiB",
+    "metric": "PeakWorkingSetSize",
+    "samples": [
+      {
+        "file_mib": 0,
+        "uploads": 2,
+        "peak_ws_bytes": 8613888,
+        "peak_pagefile_bytes": 1527808,
+        "entity_bytes": 241,
+        "payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "file_mib": 8,
+        "uploads": 2,
+        "peak_ws_bytes": 16523264,
+        "peak_pagefile_bytes": 9891840,
+        "entity_bytes": 8388849,
+        "payload_sha256": "7014ae0f2fc0fee42a440b97859207efb72ffee09d4864f7433f1bf756a17aca"
+      },
+      {
+        "file_mib": 64,
+        "uploads": 2,
+        "peak_ws_bytes": 75247616,
+        "peak_pagefile_bytes": 68730880,
+        "entity_bytes": 67109105,
+        "payload_sha256": "103f23a15401a701b73587902f16e3b5b3bf38a039d5c94b675a9a8e84dbd5b5"
+      },
+      {
+        "file_mib": 8,
+        "uploads": 2,
+        "peak_ws_bytes": 16523264,
+        "peak_pagefile_bytes": 9887744,
+        "entity_bytes": 8388849,
+        "payload_sha256": "7014ae0f2fc0fee42a440b97859207efb72ffee09d4864f7433f1bf756a17aca"
+      },
+      {
+        "file_mib": 64,
+        "uploads": 2,
+        "peak_ws_bytes": 75243520,
+        "peak_pagefile_bytes": 68734976,
+        "entity_bytes": 67109105,
+        "payload_sha256": "103f23a15401a701b73587902f16e3b5b3bf38a039d5c94b675a9a8e84dbd5b5"
+      },
+      {
+        "file_mib": 8,
+        "uploads": 2,
+        "peak_ws_bytes": 16523264,
+        "peak_pagefile_bytes": 9891840,
+        "entity_bytes": 8388849,
+        "payload_sha256": "7014ae0f2fc0fee42a440b97859207efb72ffee09d4864f7433f1bf756a17aca"
+      },
+      {
+        "file_mib": 64,
+        "uploads": 2,
+        "peak_ws_bytes": 75239424,
+        "peak_pagefile_bytes": 68730880,
+        "entity_bytes": 67109105,
+        "payload_sha256": "103f23a15401a701b73587902f16e3b5b3bf38a039d5c94b675a9a8e84dbd5b5"
+      }
+    ],
+    "median_mib": {
+      "0": 8.215,
+      "8": 15.758,
+      "64": 71.758
+    },
+    "probe_sha256": {
+      "upload_probe.rs": "0aea60cabd81926299fa7d634ac17264fd680d8f1b70f453fdeb38b4e6c95001",
+      "upload_probe.py": "092cd4c56ade5594543056970b648b95ed8f092ee4fad16c9b66cffb71f76876"
+    }
+  },
+  "tests": {
+    "stage4-workspace": {
+      "passed": 5052,
+      "failed": 0,
+      "ignored": 1,
+      "sha256": "4fd7b94a4793734cfd9c99318d4cf58d9b52833e64ea9f5e7e2ad8f5753845e6"
+    },
+    "stage4-final-common": {
+      "passed": 321,
+      "failed": 0,
+      "ignored": 0,
+      "sha256": "5fa57fcfe6ebebcdb5b6e8b7dca319ea42232979a67558b83fbdb1c7b5f0b5cb"
+    },
+    "stage4-final-example": {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "sha256": "0670c8e181f480032499af682274c68c0e60600d84ddd3ae3da5496a8e6d655a"
+    },
+    "stage4-final-normal": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "sha256": "fe8da53a7c4f4108adc999e46cd6f10d658024ad2ad5ac5cfbc9bfe4eec88632"
+    },
+    "stage4-default-common-lib": {
+      "passed": 16,
+      "failed": 0,
+      "ignored": 0,
+      "sha256": "502c6a3b5c41e4d186dbe8445d22f91aac9a7725954951893e4122213aba81af"
+    },
+    "python": {
+      "passed": 65,
+      "failed": 0
+    }
+  },
+  "workspace_note": "Default workspace regression started before the final feature-only adapter change. Default library and example tests were repeated afterwards.",
+  "compatibility_probe": {
+    "before": "E0283",
+    "after": "compiled",
+    "source_sha256": "d4bef05e274b9c1f47e020eabeed31df7e034628ff105e34059a0c3cfd5b1e1c"
+  }
+}

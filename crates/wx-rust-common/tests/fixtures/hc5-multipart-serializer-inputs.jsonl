@@ -1,0 +1,10 @@
+{"id":"ascii-media-only","boundary":"p017-fixed-boundary-01","file_field_name":"media","file_name":"probe.bin","file_bytes_hex":"00010203fffe0d0a4142437f8081","form_fields":[]}
+{"id":"ascii-common-one-field","boundary":"p017-fixed-boundary-02","file_field_name":"media","file_name":"phase1-binary-probe.bin","file_bytes_hex":"00010203fffe0d0a4142437f8081","form_fields":[["description","phase1 multipart probe"]]}
+{"id":"ascii-common-multifield","boundary":"p017-fixed-boundary-03","file_field_name":"media","file_name":"phase1-multifield.bin","file_bytes_hex":"00010203fffe0d0a4142437f8081","form_fields":[["description","phase1 description"],["title","phase1 title"],["scene","promo"]]}
+{"id":"unicode-name-and-filename","boundary":"p017-fixed-boundary-04","file_field_name":"媒体","file_name":"阶段一-素材-测试.bin","file_bytes_hex":"00010203fffe0d0a4142437f8081","form_fields":[["描述","中文上传说明"]]}
+{"id":"quoted-backslash-filename","boundary":"p017-fixed-boundary-05","file_field_name":"media","file_name":"quote\"slash\\name.bin","file_bytes_hex":"410d0a2d2d7061796c6f61640d0a42","form_fields":[["description","line one\r\nline two"]]}
+{"id":"empty-field-value","boundary":"p017-fixed-boundary-06","file_field_name":"media","file_name":"empty.bin","file_bytes_hex":"","form_fields":[["empty",""],["description","non-empty"]]}
+{"id":"duplicate-field-names","boundary":"p017-fixed-boundary-07","file_field_name":"media","file_name":"repeat.bin","file_bytes_hex":"00ff","form_fields":[["tag","one"],["tag","two"]]}
+{"id":"latin1-name-and-filename","boundary":"p017-fixed-boundary-08","file_field_name":"café","file_name":"café.bin","file_bytes_hex":"636166e9","form_fields":[["résumé","olé"]]}
+{"id":"crlf-filename","boundary":"p017-fixed-boundary-09","file_field_name":"media","file_name":"line\r\nname.bin","file_bytes_hex":"4142","form_fields":[]}
+{"id":"supplementary-unicode","boundary":"p017-fixed-boundary-10","file_field_name":"media","file_name":"emoji-😀.bin","file_bytes_hex":"f09f9880","form_fields":[["tag-😀","unicode value"]]}

@@ -1,0 +1,731 @@
+{
+  "source": "stage 6 loopback captures, reanalyzed offline",
+  "comparator_sha256": "1101989b76e44d2524e1a145ed1bcc02a00309fd1c2ba2ec3e408e290cc2e668",
+  "business_behavior": "UNVERIFIED",
+  "modes": {
+    "file": {
+      "report_sha256": "df5ef98ead58dfac1a08d0181279cc9932b5065be1b72e2bffe9c43dd8abcf33",
+      "counts": {
+        "DIFFERENT": 10
+      },
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 1
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-error-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-503-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-token-replay-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 1
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        }
+      ]
+    },
+    "hc5": {
+      "report_sha256": "c86be434b413095c07d49bf18b40eb7839dfdfac546ea2d6c1bb9256ed7ffcf3",
+      "counts": {
+        "DIFFERENT": 10
+      },
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 1
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-error-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-503-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-token-replay-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 1
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        }
+      ]
+    },
+    "default": {
+      "report_sha256": "0a2997ce089d0300bff97495b9909aaf4aff2a04b764d99fde3ae1e4aca210be",
+      "counts": {
+        "DIFFERENT": 10
+      },
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 1
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-error-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-503-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 0
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        },
+        {
+          "id": "http-media-upload-token-replay-p017",
+          "unpaired": {
+            "java": 0,
+            "rust": 1
+          },
+          "paired": [
+            {
+              "java_only": [
+                "accept-encoding",
+                "connection",
+                "user-agent"
+              ],
+              "rust_only": [
+                "accept"
+              ],
+              "changed_values": [
+                "content-length",
+                "content-type"
+              ],
+              "content_type_boundary_only": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -4,6 +4,12 @@
 //! Java 的 apache/okhttp/jodd/httpcomponents 四后端执行器均为 `PLATFORM_NA`
 //! （Rust 以 reqwest 统一）；本模块保留接口抽象与 reqwest 实现。
 
+#[cfg(any(test, feature = "apache-multipart-experimental"))]
+mod apache_multipart_serializer;
+#[cfg(feature = "apache-multipart-experimental")]
+mod apache_upload_body;
+#[cfg(feature = "apache-multipart-experimental")]
+mod apache_upload_source;
 pub mod http_client_type;
 pub mod http_response_proxy;
 pub mod input_stream_data;
@@ -16,6 +22,8 @@ pub mod simple_post_request_executor;
 pub mod uri_util;
 pub mod wx_dns_resolver;
 
+#[cfg(feature = "apache-multipart-experimental")]
+pub use apache_upload_body::ApacheUploadBody;
 pub use http_client_type::HttpClientType;
 pub use http_response_proxy::HttpResponseProxy;
 pub use input_stream_data::InputStreamData;

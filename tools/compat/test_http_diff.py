@@ -146,7 +146,87 @@ class HttpRunnerInputTests(unittest.TestCase):
         common = self.api.load_http_fixtures(folder / "common-upload-fixture.jsonl")
         self.assertEqual(media[0]["operation"], "miniapp.http.media-upload")
         self.assertEqual(common[0]["operation"], "miniapp.http.common-upload")
+        self.assertEqual(media[0]["comparison"], "multipart")
+        self.assertEqual(common[0]["comparison"], "multipart")
         self.assertEqual(common[0]["input"]["form_fields"]["description"], "phase1 multipart probe")
+
+    def test_wire_evidence_must_match_selected_transport_on_every_attempt(self):
+        hc5 = "httpclient_boundary_016bfd56-4e20-4658-af7c-0c6bde8e5ddf"
+        reqwest = "6f0435560af6bed3-e694355372c35644-c0fcbac2b3e5622f-37e5dde3ac2885e3"
+        for experimental, expected, unexpected in [(True, hc5, reqwest), (False, reqwest, hc5)]:
+            row = {"apache_multipart_experimental": experimental, "apache_multipart_file": False}
+            with self.assertRaises(RuntimeError):
+                self.api.verify_rust_transport([row], [], experimental, True)
+            case = {"id": "probe", "rust_upload_boundaries": [expected]}
+            self.api.verify_rust_transport([row], [case], experimental)
+            for invalid in ([unexpected], [unexpected, expected], ["bad-boundary"]):
+                case["rust_upload_boundaries"] = invalid
+                with self.assertRaises(RuntimeError):
+                    self.api.verify_rust_transport([row], [case], experimental)
+            with self.assertRaises(RuntimeError):
+                self.api.verify_rust_transport([{}], [], experimental)
+
+    def test_experimental_mode_rejects_non_multipart_before_build(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "run"
+            result = subprocess.run([
+                sys.executable, self.api.__file__, "--java-root", folder,
+                "--fixtures", str(self.write_jsonl([self.valid_fixture()])),
+                "--out", str(out), "--apache-multipart-experimental",
+            ], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertTrue((out / "report.json").is_file(), result.stderr)
+            report = self.api.json.loads((out / "report.json").read_text(encoding="utf-8"))
+            self.assertIn("requires multipart upload", report["infrastructure_error"])
+            self.assertEqual(report["steps"], [])
+
+    def test_loads_phase1_multipart_fixture_matrix(self):
+        path = Path(__file__).with_name("http") / "multipart-phase1-fixtures.jsonl"
+        rows = self.api.load_http_fixtures(path)
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(all(row["comparison"] == "multipart" for row in rows))
+        self.assertEqual(rows[2]["input"]["file_name"], "阶段一-素材-测试.bin")
+        self.assertEqual(rows[3]["input"]["form_fields"]["title"], "phase1 title")
+
+    def test_hc5_deterministic_serializer_oracle_golden_matrix_is_complete(self):
+        folder = Path(__file__).with_name("http")
+        inputs = self.api.load_jsonl(folder / "multipart-serializer-fixtures.jsonl")
+        goldens = self.api.load_jsonl(folder / "multipart-serializer-golden.jsonl")
+        root = Path(__file__).resolve().parents[2]
+        crate_fixtures = root / "crates" / "wx-rust-common" / "tests" / "fixtures"
+        self.assertEqual(
+            (folder / "multipart-serializer-fixtures.jsonl").read_bytes(),
+            (crate_fixtures / "hc5-multipart-serializer-inputs.jsonl").read_bytes(),
+        )
+        self.assertEqual(
+            (folder / "multipart-serializer-golden.jsonl").read_bytes(),
+            (crate_fixtures / "hc5-multipart-serializer-golden.jsonl").read_bytes(),
+        )
+        self.assertEqual(len(inputs), 10)
+        self.assertEqual([row["id"] for row in inputs], [row["id"] for row in goldens])
+        self.assertIn("supplementary-unicode", {row["id"] for row in inputs})
+        self.assertIn("crlf-filename", {row["id"] for row in inputs})
+        self.assertIn("duplicate-field-names", {row["id"] for row in inputs})
+        for row in goldens:
+            body = bytes.fromhex(row["body_hex"])
+            self.assertEqual(row["body_length"], len(body), row["id"])
+            self.assertEqual(row["content_length"], len(body), row["id"])
+
+    def test_upload_comparison_mode_is_explicit_and_fail_closed(self):
+        fixture = self.valid_fixture()
+        fixture["operation"] = "miniapp.http.media-upload"
+        fixture["comparison"] = "normalized"
+        fixture["input"].pop("api_body")
+        fixture["input"].update({
+            "media_type": "image",
+            "file_name": "probe.bin",
+            "file_bytes_hex": "00",
+            "form_fields": {},
+        })
+        with self.assertRaisesRegex(ValueError, "comparison must be json or multipart"):
+            self.api.load_http_fixtures(self.write_jsonl([fixture]))
 
     def test_loads_media_download_fixture(self):
         path = Path(__file__).with_name("http") / "media-download-fixture.jsonl"

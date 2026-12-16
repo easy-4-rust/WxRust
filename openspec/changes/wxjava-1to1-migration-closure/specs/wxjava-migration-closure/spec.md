@@ -1,6 +1,6 @@
 # WxJava Migration Closure Specification
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Complete Source Inventory
 
@@ -83,3 +83,78 @@ Adding the Rust file-returning media download method MUST NOT force existing dow
 - WHEN it is compiled against the updated `WxMaMediaService` trait
 - THEN it MUST remain source-compatible without adding a file-returning method
 - AND calling the default file-returning method MUST return an explicit unsupported error rather than fabricate a file.
+
+### Requirement: Explicit Multipart Differential Transport
+
+The HTTP differential runner MUST keep the default MiniApp upload path unchanged. Only an explicit experimental run MAY select the Apache serializer, and only for multipart upload comparisons. It MUST identify the selected Rust transport and reject missing or inconsistent transport evidence. Both modes MUST use the pinned Java implementation, the same fixture inputs and the existing strict comparison.
+
+#### Scenario: Experimental upload evidence
+
+- GIVEN media, CommonUpload, Unicode and multi-field upload fixtures
+- WHEN the experimental adapter sends real loopback requests
+- THEN preserve the raw HTTP header blocks, actual random boundaries, body bytes, Content-Length, interceptor headers and results, including error responses with captured uploads
+- AND report MIME and payload equality separately from raw equality
+- AND never infer WeChat business behavior or VERIFIED from a canned response, boundary substitution or matching payloads.
+
+#### Scenario: Opt-in isolation
+
+- GIVEN no explicit experimental selection, even with the Cargo feature enabled
+- WHEN the adapter runs
+- THEN it MUST use the ordinary Reqwest upload path
+- AND an experimental request without the corresponding feature or with non-multipart cases MUST fail without falling back.
+
+### Requirement: Experimental multipart status and replay
+
+The opt-in HC5 upload executor MUST check the final HTTP status before decoding the WeChat error body. The default Reqwest Form executor MUST retain its current behavior.
+
+#### Scenario: HTTP failure takes precedence
+
+- GIVEN a final HTTP status of 300 or greater, including 503 with errcode 40013 or 40001
+- WHEN the experimental executor handles the response
+- THEN return a runtime HTTP status error without exposing a token or treating the body as a refresh instruction
+- AND continue to surface WeChat errors from successful HTTP responses.
+
+#### Scenario: Bounded replay of owned bytes
+
+- GIVEN a replayable in-memory upload and a successful HTTP response with an expired token
+- WHEN automatic refresh is enabled
+- THEN use the existing single refresh and replay path with a new boundary, the same file and form fields and the refreshed token
+- AND propagate a consecutive second token error without a third upload in that cycle
+- AND keep the existing outer system-busy retry policy, where a new attempt starts a separate refresh cycle
+- AND record any mismatch with Java's closed file stream as an adaptation, never as verified equality.
+
+#### Scenario: Multipart memory usage
+
+- GIVEN a file already held as a Rust byte vector
+- WHEN preparing and replaying the experimental upload
+- THEN share its backing allocation across retries and send fixed-length multipart segments without building a second whole-file entity
+- AND preserve exact HC5 bytes for a fixed boundary, ordered interceptors and cancellation behavior.
+
+### Requirement: P0-17 实验上传支持文件句柄重放
+实验上传 MUST 在显式启用时接受已打开的普通文件，按需分块读取，保留默认上传行为及严格差分判定。
+
+#### Scenario: 文件重放和取消
+- **WHEN** 上传空文件或大文件，发生重试、并发读取或取消
+- **THEN** 每次从独立偏移零开始，单次只读取至多 64 KiB，声明准确的实体长度，取消后不再安排后续读取
+
+#### Scenario: 文件长度变化
+- **WHEN** 发现文件长度与创建时不符或读取失败
+- **THEN** 返回错误，禁止截短后继续发送正常结束分隔符
+
+### Requirement: P0-17 小程序媒体服务直接上传文件
+小程序媒体服务 MUST 仅在启用实验特性并显式选择文件上传构造器后，从原路径打开普通文件，将同一文件句柄交给重试层，不完整读取或再次落盘。原构造器、字节流入口与既有 trait 契约保持不变。
+
+#### Scenario: 媒体文件令牌刷新
+- **WHEN** 实验媒体文件上传收到 40001 后刷新令牌
+- **THEN** 从同一文件开头重新发送，保留文件名、媒体类型、请求拦截器和响应解析，并限制为一次令牌刷新
+
+#### Scenario: 文件打开失败
+- **WHEN** 实验媒体上传路径缺失或指向目录
+- **THEN** 返回本地 I/O 错误，不请求令牌或发送媒体
+
+### Requirement: P0-17 外层请求头差异归因
+比较器 MUST 逐次列出双方独有和同名值不同的请求头，保留重复值顺序与原始报文。差异定位不得改变严格判定或真实微信业务状态。
+
+#### Scenario: 不同随机边界和客户端默认头
+- **WHEN** 上传包含不同边界、客户端默认头或多值拦截器头
+- **THEN** 按大小写不敏感的字段名报告每次配对的值差异，单独标记仅边界不同的 Content-Type，不忽略其他参数、重复值或未配对的重试

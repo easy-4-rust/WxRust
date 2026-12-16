@@ -504,6 +504,69 @@ async fn media_upload_and_get() {
     assert!(path.contains("access_token=MOCK_TOKEN"), "路径: {path}");
 }
 
+#[tokio::test]
+async fn media_download_owned_file_lifecycle() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback");
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        for _ in 0..2 {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0_u8; 4096];
+            let size = socket.read(&mut request).await.unwrap();
+            let request = String::from_utf8_lossy(&request[..size]);
+            let path = request.lines().next().unwrap_or_default();
+            if path.contains("/cgi-bin/media/get") {
+                socket
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"service-owned.bin\"\r\nContent-Length: 11\r\nConnection: close\r\n\r\nowned-media",
+                    )
+                    .await
+                    .unwrap();
+                break;
+            }
+            assert!(
+                path.contains("/cgi-bin/token"),
+                "unexpected request: {path}"
+            );
+            socket
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 48\r\nConnection: close\r\n\r\n{\"access_token\":\"OWNED_TOKEN\",\"expires_in\":7200}",
+                )
+                .await
+                .unwrap();
+        }
+    });
+
+    let service = WxMaServiceImpl::new_arc(config_with_host(&format!("http://{address}")));
+    let media_service = service.media_service().expect("素材服务存在");
+    let owned = media_service
+        .get_media_file_owned("MEDIA_ID")
+        .await
+        .expect("下载托管文件成功");
+    let path = owned.path().to_path_buf();
+    assert_eq!(std::fs::read(&path).unwrap(), b"owned-media");
+    assert!(
+        path.file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("service-owned")
+    );
+    drop(owned);
+    assert!(
+        !path.exists(),
+        "dropping the owner should delete the media file"
+    );
+    assert!(
+        !path.parent().unwrap().exists(),
+        "dropping the owner should delete its private directory"
+    );
+    server.await.unwrap();
+}
+
 // ---- 客服域（镜像 Java WxMaKefuServiceImplTest） ----
 
 #[tokio::test]

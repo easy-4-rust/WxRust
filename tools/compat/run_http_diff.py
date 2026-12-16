@@ -10,8 +10,10 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -21,7 +23,7 @@ from urllib.request import url2pathname
 COMPAT_DIR = Path(__file__).resolve().parent
 if str(COMPAT_DIR) not in sys.path:
     sys.path.insert(0, str(COMPAT_DIR))
-from compare import compare_records, load_jsonl  # noqa: E402
+from compare import compare_records, is_hc5_boundary, load_jsonl  # noqa: E402
 
 ORACLE = "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe"
 ROOT = Path(__file__).resolve().parents[2]
@@ -165,6 +167,8 @@ def load_http_fixtures(path: Path) -> list[dict]:
                         raise ValueError(f"{case_id}: expected_bytes_hex invalid") from error
 
         elif operation in UPLOAD_OPERATIONS:
+            if row.get("comparison", "json") not in ("json", "multipart"):
+                raise ValueError(f"{case_id}: upload comparison must be json or multipart")
             if not isinstance(data.get("media_type"), str) or not data["media_type"]:
                 raise ValueError(f"{case_id}: media_type must be a non-empty string")
             if not isinstance(data.get("file_name"), str) or not data["file_name"]:
@@ -254,13 +258,37 @@ def verify_java_provenance(log: str, expected_dirs: list[Path]) -> None:
             raise ValueError(f"Java class loaded from {loaded}, expected {expected}")
 
 
+def verify_rust_transport(rows: list[dict], cases: list[dict], experimental: bool,
+                          disk: bool = False) -> None:
+    """Verify the adapter selection independently against captured boundary shapes."""
+    if any(not isinstance(row, dict) or row.get("apache_multipart_experimental") is not experimental
+           or row.get("apache_multipart_file") is not disk for row in rows):
+        raise RuntimeError("Rust adapter transport selection missing or incorrect")
+    for case in cases:
+        boundaries = case.get("rust_upload_boundaries", [])
+        if experimental and not boundaries:
+            raise RuntimeError(f"{case['id']}: missing experimental upload capture")
+        for boundary in boundaries:
+            valid = (is_hc5_boundary(boundary) if experimental else
+                     re.fullmatch(r"[0-9a-f]{16}(?:-[0-9a-f]{16}){3}", boundary))
+            if not valid:
+                raise RuntimeError(f"{case['id']}: captured boundary contradicts Rust transport")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java-root", type=Path, required=True)
     parser.add_argument("--jdk-home", type=Path, default=os.environ.get("JAVA_HOME"))
     parser.add_argument("--fixtures", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--out", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apache-multipart-file", action="store_true",
+                      help="Stage fixture bytes on disk before the experimental HC5 upload")
+    mode.add_argument("--apache-multipart-experimental", action="store_true",
+                        help="Use the opt-in Rust HC5 serializer for multipart upload fixtures only")
     args = parser.parse_args()
+    disk = args.apache_multipart_file
+    experimental = args.apache_multipart_experimental or disk
 
     out = args.out.resolve()
     if out.exists() and any(out.iterdir()):
@@ -273,19 +301,36 @@ def main() -> int:
         "status": "INFRA_ERROR",
         "oracle_commit": ORACLE,
         "compatibility_claim": "scenario_only",
+        "apache_multipart_experimental": experimental,
+        "apache_multipart_file": disk,
         "steps": [],
     }
     exit_code = 2
     try:
         oracle = args.java_root.resolve()
         fixtures = args.fixtures.resolve()
+        cases = load_http_fixtures(fixtures)
+        if experimental and any(case["operation"] not in UPLOAD_OPERATIONS
+                                or case.get("comparison") != "multipart" for case in cases):
+            raise ValueError("experimental mode requires multipart upload fixtures")
         if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=oracle, text=True).strip() != ORACLE:
             raise RuntimeError("Oracle HEAD does not match pinned WxJava SHA")
         if subprocess.check_output(
             ["git", "status", "--porcelain", "--untracked-files=no"], cwd=oracle, text=True
         ).strip():
             raise RuntimeError("Oracle tracked source is modified")
-        cases = load_http_fixtures(fixtures)
+        # Use one identical client-visible loopback port for both adapters so Host
+        # header differences are not artifacts of two independent ephemeral ports.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            loopback_port = probe.getsockname()[1]
+        runtime_fixtures = out / "runtime-fixtures.jsonl"
+        runtime_rows = []
+        for case in cases:
+            runtime_case = json.loads(json.dumps(case))
+            runtime_case["input"]["loopback_port"] = loopback_port
+            runtime_rows.append(json.dumps(runtime_case, ensure_ascii=False, separators=(",", ":")))
+        runtime_fixtures.write_text("\n".join(runtime_rows) + "\n", encoding="utf-8")
 
         if args.jdk_home is None:
             raise RuntimeError("--jdk-home or JAVA_HOME is required")
@@ -309,6 +354,8 @@ def main() -> int:
             source_sha256=before,
             jdk=str(jdk),
             fixture_count=len(cases),
+            loopback_port=loopback_port,
+            runtime_fixtures_sha256=sha(runtime_fixtures),
         )
         shutil.copyfile(fixtures, out / "fixtures.jsonl")
         report["steps"].append(run_step([str(java), "-version"], ROOT, out, "java-version", env))
@@ -342,12 +389,13 @@ def main() -> int:
         report["steps"].append(run_step([
             str(java), "--add-modules", "jdk.httpserver", "-Dfile.encoding=UTF-8",
             "-cp", str(java_classes) + os.pathsep + classpath,
-            "Phase1HttpOracle", str(fixtures),
+            "Phase1HttpOracle", str(runtime_fixtures),
         ], ROOT, out, "java", env, timeout=90))
 
         report["steps"].append(run_step([
             "cargo", "build", "--offline", "--locked", "-p", "wx-rust-miniapp",
             "--example", "phase1_http_oracle", "--message-format=json",
+            *(["--features", "apache-multipart-experimental"] if experimental else []),
         ], ROOT, out, "rust-build", env, timeout=1800))
         executables = []
         for line in (out / "rust-build.stdout.log").read_text(encoding="utf-8").splitlines():
@@ -360,7 +408,10 @@ def main() -> int:
             raise RuntimeError("Cargo did not emit exactly one HTTP adapter executable")
         executable = Path(executables[0])
         report["steps"].append(run_step(
-            [str(executable), str(fixtures)], ROOT, out, "rust", env, timeout=90
+            [str(executable), str(runtime_fixtures),
+             *(["--apache-multipart-file"] if disk else
+               ["--apache-multipart-experimental"] if experimental else [])],
+            ROOT, out, "rust", env, timeout=90
         ))
 
         java_provenance = (out / "java.stderr.log").read_text(encoding="utf-8", errors="replace")
@@ -372,13 +423,17 @@ def main() -> int:
         }
         report["rust_binary_sha256"] = sha(executable)
 
+        rust_rows = load_jsonl(out / "rust.stdout.log")
         result = compare_records(
             cases,
             load_jsonl(out / "java.stdout.log"),
-            load_jsonl(out / "rust.stdout.log"),
+            rust_rows,
         )
         report.update(result)
-        if before != source_digest() or report["fixtures_sha256"] != sha(fixtures):
+        if not result["errors"]:
+            verify_rust_transport(rust_rows, result["cases"], experimental, disk)
+        if (before != source_digest() or report["fixtures_sha256"] != sha(fixtures)
+                or report["runtime_fixtures_sha256"] != sha(runtime_fixtures)):
             raise RuntimeError("source or fixtures changed during verification; results are stale")
         if report["errors"]:
             report["status"], exit_code = "INFRA_ERROR", 2

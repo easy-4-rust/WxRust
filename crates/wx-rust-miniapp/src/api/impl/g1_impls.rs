@@ -10,6 +10,9 @@
 //! 文件布局一致）；本文件为非 `mod.rs` 的分组注册文件，子模块以 `#[path]`
 //! 显式指回根目录文件。
 
+#[cfg(feature = "apache-multipart-experimental")]
+#[path = "apache_media_file_executor.rs"]
+mod apache_media_file_executor;
 #[path = "wx_ma_analysis_service_impl.rs"]
 pub mod wx_ma_analysis_service_impl;
 #[path = "wx_ma_code_service_impl.rs"]

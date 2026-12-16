@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-15",
+  "scope": "MiniApp media file ownership lifecycle and portable filename safety; additive API only",
+  "oracle": {
+    "repository": "binarywang/WxJava",
+    "version": "4.8.4.B",
+    "commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe"
+  },
+  "rust": {
+    "repository": "easy-4-rust/WxRust",
+    "branch": "feature/wxjava-1to1-phase1",
+    "baseline_head": "cf8945fbe23cc0bbd40ec57ed3c963426683b94f"
+  },
+  "changes": {
+    "added_public_type": "WxMaMediaFile",
+    "added_trait_method": "get_media_file_owned(&str) -> Result<WxMaMediaFile, WxErrorException>",
+    "existing_get_media_file_signature_preserved": true,
+    "existing_get_media_bytes_signature_preserved": true,
+    "downstream_trait_implementor_compatibility": "default unsupported implementation; no new required method",
+    "filename_sanitization": [
+      "strip POSIX and Windows path prefixes",
+      "replace Windows-invalid and control characters",
+      "trim trailing dots/spaces",
+      "prefix Windows reserved device names",
+      "limit prefix to 80 Unicode scalar values",
+      "limit extension to 32 Unicode scalar values",
+      "omit trailing dot for empty extension"
+    ],
+    "unix_permissions": {
+      "directory": "0700",
+      "file": "0600",
+      "runtime_verified": false
+    },
+    "lifecycle": {
+      "drop": "best-effort file and private directory cleanup",
+      "cleanup": "explicit I/O result",
+      "into_path": "transfers cleanup responsibility"
+    }
+  },
+  "validation": {
+    "filename_and_download_unit": {
+      "passed": 11,
+      "failed": 0
+    },
+    "owned_media_file_unit": {
+      "passed": 3,
+      "failed": 0
+    },
+    "owned_media_loopback_integration": {
+      "passed": 1,
+      "failed": 0
+    },
+    "miniapp_package": {
+      "command": "cargo test -p wx-rust-miniapp --offline --locked",
+      "passed": 491,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "format_check": {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0
+    },
+    "workspace_tests": {
+      "command": "cargo test --workspace --offline --locked",
+      "passed": 5040,
+      "failed": 0,
+      "ignored": 1,
+      "result_groups": 215,
+      "exit_code": 0,
+      "log": "D:\\WxRust-Phase1-continued-target-20261115\\validation-20261115-final\\workspace-tests.log",
+      "sha256": "eee702dd8a3767275d2266c1797b49326102dccff6d64ff47e03721d2fb9aaed"
+    },
+    "workspace_check": {
+      "command": "cargo check --workspace --all-targets --offline --locked",
+      "exit_code": 0,
+      "log": "D:\\WxRust-Phase1-continued-target-20261115\\validation-20261115-final\\workspace-check.log",
+      "sha256": "aced3cb4e7082307ac2beb511aa62ed3dea0fcbd46af997c7932335f77f95bb1"
+    },
+    "strict_clippy": {
+      "command": "cargo clippy -p wx-rust-miniapp --all-targets --all-features --offline --locked -- -D warnings",
+      "exit_code": 0,
+      "log": "D:\\WxRust-Phase1-continued-target-20261115\\validation-20261115-final\\miniapp-clippy-strict.log",
+      "sha256": "86a3dc9bb12d421a796481736582e5dd18e9521c707fd3524593c7f74d200d35"
+    },
+    "cargo_target_dir": "D:\\WxRust-Phase1-continued-target-20261115"
+  },
+  "residual_differences": [
+    "Java File.deleteOnExit runs at JVM exit; Rust WxMaMediaFile Drop runs when owner is dropped",
+    "PathBuf compatibility method still requires caller cleanup",
+    "Drop cleanup is best-effort and may fail while external handles remain open on Windows",
+    "filename sanitization is a safe adaptation and not byte-identical Java behavior",
+    "Linux/macOS runtime and Unix permissions not executed in this Windows run",
+    "Multipart raw boundary/header parity remains unresolved",
+    "method matrix VERIFIED remains 0"
+  ],
+  "git": {
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "release": false
+  }
+}

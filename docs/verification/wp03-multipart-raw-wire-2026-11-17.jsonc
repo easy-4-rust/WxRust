@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-17",
+  "scope": "P0-17 multipart raw request, boundary generation, header serialization and three-layer parity",
+  "oracle": {
+    "repository": "binarywang/WxJava",
+    "version": "4.8.4.B",
+    "commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+    "httpclient5": "5.5.2"
+  },
+  "rust": {
+    "repository": "easy-4-rust/WxRust",
+    "branch": "feature/wxjava-1to1-phase1",
+    "baseline_head": "cf8945fbe23cc0bbd40ec57ed3c963426683b94f"
+  },
+  "boundary": {
+    "java": "httpclient_boundary_ + UUID.randomUUID()",
+    "rust": "four fast_random u64 groups rendered as 16-hex-digit segments",
+    "exact_value_equal": false,
+    "forensic_substitution_is_verdict": false
+  },
+  "latest_report": "artifacts/phase1-diff/http-multipart-p017-20261117-05/report.json",
+  "cases": [
+    {
+      "id": "http-media-upload-multipart-p017",
+      "java_body_bytes": 262,
+      "rust_body_bytes": 284,
+      "raw_capture": "DIFFERENT",
+      "mime_semantics": "EQUAL",
+      "business_payload": "EQUAL",
+      "business_behavior": "UNVERIFIED",
+      "boundary_substitution_diagnostic": true
+    },
+    {
+      "id": "http-common-upload-multipart-p017",
+      "java_body_bytes": 441,
+      "rust_body_bytes": 474,
+      "raw_capture": "DIFFERENT",
+      "mime_semantics": "EQUAL",
+      "business_payload": "EQUAL",
+      "business_behavior": "UNVERIFIED",
+      "boundary_substitution_diagnostic": false
+    },
+    {
+      "id": "http-common-upload-unicode-p017",
+      "java_body_bytes": 617,
+      "rust_body_bytes": 487,
+      "raw_capture": "DIFFERENT",
+      "mime_semantics": "DIFFERENT",
+      "business_payload": "DIFFERENT",
+      "business_behavior": "UNVERIFIED",
+      "boundary_substitution_diagnostic": false
+    },
+    {
+      "id": "http-common-upload-multifield-p017",
+      "java_body_bytes": 754,
+      "rust_body_bytes": 809,
+      "raw_capture": "DIFFERENT",
+      "mime_semantics": "EQUAL",
+      "business_payload": "EQUAL",
+      "business_behavior": "UNVERIFIED",
+      "boundary_substitution_diagnostic": false
+    }
+  ],
+  "validations": {
+    "python_harness": {
+      "passed": 56,
+      "failed": 0
+    },
+    "workspace_tests": {
+      "passed": 5042,
+      "failed": 0,
+      "ignored": 1,
+      "result_groups": 215
+    },
+    "workspace_check_exit_code": 0,
+    "cargo_fmt_check_exit_code": 0,
+    "git_diff_check_exit_code": 0
+  },
+  "conclusion": {
+    "raw_wire": "DIFFERENT",
+    "mime_semantics": "3/4 EQUAL",
+    "business_behavior": "UNVERIFIED",
+    "p0_17_complete": false,
+    "method_matrix_verified": 0
+  },
+  "git": {
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "release": false
+  }
+}

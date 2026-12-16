@@ -83,6 +83,7 @@ struct Request {
     target: String,
     content_type: Option<String>,
     headers: Vec<(String, String)>,
+    raw_header_block_hex: String,
     body: String,
     body_hex: String,
     stream: TcpStream,
@@ -90,8 +91,13 @@ struct Request {
 
 async fn read_request(stream: TcpStream) -> Result<Request, Box<dyn Error + Send + Sync>> {
     let mut reader = BufReader::new(stream);
-    let mut start_line = String::new();
-    reader.read_line(&mut start_line).await?;
+    let mut start_line_bytes = Vec::new();
+    reader.read_until(b'\n', &mut start_line_bytes).await?;
+    if start_line_bytes.is_empty() {
+        return Err("HTTP request line missing".into());
+    }
+    let mut raw_header_block = start_line_bytes.clone();
+    let start_line = String::from_utf8_lossy(&start_line_bytes);
     let mut parts = start_line.split_whitespace();
     let method = parts.next().ok_or("HTTP method missing")?.to_string();
     let target = parts
@@ -103,11 +109,16 @@ async fn read_request(stream: TcpStream) -> Result<Request, Box<dyn Error + Send
     let mut content_length = 0usize;
     let mut headers = Vec::new();
     loop {
-        let mut line = String::new();
-        let read = reader.read_line(&mut line).await?;
-        if read == 0 || line == "\r\n" || line == "\n" {
+        let mut line_bytes = Vec::new();
+        let read = reader.read_until(b'\n', &mut line_bytes).await?;
+        if read == 0 {
             break;
         }
+        raw_header_block.extend_from_slice(&line_bytes);
+        if line_bytes == b"\r\n" || line_bytes == b"\n" {
+            break;
+        }
+        let line = String::from_utf8_lossy(&line_bytes);
         if let Some((name, value)) = line.split_once(':') {
             let name = name.trim().to_string();
             let value = value.trim().to_string();
@@ -125,12 +136,14 @@ async fn read_request(stream: TcpStream) -> Result<Request, Box<dyn Error + Send
         reader.read_exact(&mut bytes).await?;
     }
     let body_hex = to_hex(&bytes);
+    let raw_header_block_hex = to_hex(&raw_header_block);
     let body = String::from_utf8_lossy(&bytes).into_owned();
     Ok(Request {
         method,
         target,
         content_type,
         headers,
+        raw_header_block_hex,
         body,
         body_hex,
         stream: reader.into_inner(),
@@ -270,6 +283,7 @@ async fn serve(
                 "target": request.target,
                 "content_type": request.content_type,
                 "custom_headers": custom_headers,
+                "raw_header_block_hex": request.raw_header_block_hex,
                 "body": request.body,
                 "body_hex": request.body_hex,
                 "response_status": response_status,
@@ -290,13 +304,42 @@ async fn serve(
     Ok((token_calls, api_calls))
 }
 
-fn execute_fixture(fixture: &Value) -> AdapterResult<Value> {
+#[cfg(feature = "apache-multipart-experimental")]
+#[path = "phase1_http_oracle/apache_upload_service.rs"]
+mod apache_upload_service;
+
+#[cfg(test)]
+fn execute_fixture(fixture: &Value, experimental: bool) -> AdapterResult<Value> {
+    execute_with_source(fixture, experimental, false)
+}
+
+fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> AdapterResult<Value> {
+    if disk && !experimental {
+        return Err("file source requires experimental mode".into());
+    }
+    if experimental {
+        if !cfg!(feature = "apache-multipart-experimental") {
+            return Err("apache-multipart-experimental feature required".into());
+        }
+        if fixture["comparison"] != "multipart"
+            || !matches!(
+                fixture["operation"].as_str(),
+                Some("miniapp.http.media-upload" | "miniapp.http.common-upload")
+            )
+        {
+            return Err("experimental mode requires multipart upload fixtures".into());
+        }
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
     runtime.block_on(async {
         let input = &fixture["input"];
-        let listener = TcpListener::bind("127.0.0.1:0").await?;
+        let loopback_port = input["loopback_port"]
+            .as_u64()
+            .and_then(|port| u16::try_from(port).ok())
+            .ok_or("loopback_port missing or outside u16 range")?;
+        let listener = TcpListener::bind(("127.0.0.1", loopback_port)).await?;
         let address = listener.local_addr()?;
         let base_url = format!("http://127.0.0.1:{}", address.port());
         let trace = Arc::new(Mutex::new(Vec::<Value>::new()));
@@ -353,9 +396,17 @@ fn execute_fixture(fixture: &Value) -> AdapterResult<Value> {
                 Ok(())
             }));
         }
-        let service = WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
+        let service: Arc<dyn WxMaService> = WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
             Arc::new(config), client, interceptors
         );
+
+        #[cfg(feature = "apache-multipart-experimental")]
+        let adapter = experimental.then(|| apache_upload_service::ApacheUploadService::wrap(service.clone(), disk, disk && fixture["operation"] == "miniapp.http.media-upload"));
+        #[cfg(feature = "apache-multipart-experimental")]
+        let service: Arc<dyn WxMaService> = match &adapter {
+            Some(upload) => upload.clone(),
+            None => service,
+        };
 
         let api_url = format!(
             "https://api.weixin.qq.com{}?{}",
@@ -418,7 +469,7 @@ fn execute_fixture(fixture: &Value) -> AdapterResult<Value> {
                 ));
                 fs::create_dir(&temp_dir)?;
                 let file_path = temp_dir.join(&file_name);
-                fs::write(&file_path, &bytes)?;
+                fs::write(&file_path, bytes)?;
                 let media_service = service.media_service().ok_or("MiniApp media service unavailable")?;
                 let upload_result = media_service.upload_media(
                     input["media_type"].as_str().ok_or("media_type missing")?,
@@ -466,6 +517,10 @@ fn execute_fixture(fixture: &Value) -> AdapterResult<Value> {
             .map_err(|_| "loopback server did not finish")??
             .map_err(|error| format!("loopback server failed: {error}"))?;
 
+        #[cfg(feature = "apache-multipart-experimental")]
+        if adapter.as_ref().is_some_and(|upload| api_calls == 0 || upload.attempts() != api_calls) {
+            return Err("upload source evidence does not match captured attempts".into());
+        }
         let request_trace = trace
             .lock()
             .map_err(|_| "request trace mutex poisoned")?
@@ -548,16 +603,295 @@ fn main() -> AdapterResult<()> {
     let path = std::env::args()
         .nth(1)
         .ok_or("fixture JSONL path required")?;
+    let (experimental, disk) = match std::env::args().nth(2).as_deref() {
+        None => (false, false),
+        Some("--apache-multipart-experimental") if std::env::args().len() == 3 => (true, false),
+        Some("--apache-multipart-file") if std::env::args().len() == 3 => (true, true),
+        _ => return Err("unexpected HTTP adapter arguments".into()),
+    };
     let content = fs::read_to_string(path)?;
     for line in content.lines().filter(|line| !line.trim().is_empty()) {
         let fixture: Value = serde_json::from_str(line)?;
-        let result = execute_fixture(&fixture)?;
+        let result = execute_with_source(&fixture, experimental, disk)?;
         let row = json!({
             "id": fixture["id"],
             "operation": fixture["operation"],
+            "apache_multipart_experimental": experimental,
+            "apache_multipart_file": disk,
             "result": result
         });
         println!("{}", serde_json::to_string(&row)?);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Value, execute_fixture, json};
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    fn upload_case(id: &str) -> Value {
+        let mut row = include_str!("../../../tools/compat/http/multipart-error-fixture.jsonl")
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|row| row["id"] == id)
+            .unwrap();
+        row["input"]["loopback_port"] = json!(0);
+        row
+    }
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    #[test]
+    fn experimental_upload_checks_status_before_parsing_error_or_refreshing() {
+        let mut fixture = upload_case("http-common-upload-503-p017");
+        let legacy = execute_fixture(&fixture, false).unwrap();
+        assert_eq!(legacy["error_code"], 40013);
+        for (status, code) in [(503, 40013), (503, 40001), (300, 40001), (429, -1)] {
+            fixture["input"]["api_responses"][0] = json!({
+                "status": status,
+                "body": json!({"errcode":code,"errmsg":"response must not leak"}).to_string()
+            });
+            let result = execute_fixture(&fixture, true).unwrap();
+            assert_eq!(
+                result["category"], "http_status",
+                "status={status}, errcode={code}"
+            );
+            assert_eq!(result["type"], "WxErrorException::Runtime");
+            assert!(result.get("error_code").is_none());
+            assert_eq!(result["token_calls"], 1);
+            assert_eq!(result["api_calls"], 1);
+            let message = result["message"].as_str().unwrap();
+            assert!(message.contains(&status.to_string()));
+            assert!(!message.contains("MEDIA2") && !message.contains("response must not leak"));
+        }
+        let business =
+            execute_fixture(&upload_case("http-common-upload-error-p017"), true).unwrap();
+        assert_eq!(business["error_code"], 40013);
+    }
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    #[test]
+    fn experimental_upload_refreshes_only_once_and_replays_all_parts() {
+        let mut fixture = upload_case("http-common-upload-token-replay-p017");
+        for (disk, repeated_error) in [(false, false), (true, false), (false, true), (true, true)] {
+            if repeated_error {
+                fixture["input"]["api_responses"][1] = fixture["input"]["api_responses"][0].clone();
+            }
+            let result = super::execute_with_source(&fixture, true, disk).unwrap();
+            let value = if repeated_error {
+                assert_eq!(result["error_code"], 40001);
+                &result
+            } else {
+                assert_eq!(result["kind"], "value");
+                assert!(
+                    result["value"]["response_body"]
+                        .as_str()
+                        .unwrap()
+                        .contains("AFTER-REFRESH")
+                );
+                &result["value"]
+            };
+            assert_eq!(value["token_calls"], 2);
+            assert_eq!(value["api_calls"], 2);
+            let trace = value["request_trace"].as_array().unwrap();
+            assert_eq!(trace.len(), 4);
+            assert_ne!(trace[1]["content_type"], trace[3]["content_type"]);
+            for (i, token) in [(1, "MEDIA2"), (3, "REFRESHED")] {
+                assert!(trace[i]["target"].as_str().unwrap().ends_with(token));
+                assert_eq!(
+                    trace[i]["custom_headers"]["x-wxrust-dynamic"],
+                    json!(["api-hook-v1"])
+                );
+                let body = trace[i]["body_hex"].as_str().unwrap();
+                assert!(body.contains("00010203fffe0d0a4142437f8081"));
+                assert!(body.contains(&hex::encode("phase1 multipart probe")));
+            }
+        }
+    }
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    #[test]
+    fn busy_retry_starts_a_new_bounded_token_refresh_cycle() {
+        let mut fixture = upload_case("http-common-upload-token-replay-p017");
+        fixture["input"]["token_responses"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(r#"{"access_token":"THIRD","expires_in":7200}"#));
+        fixture["input"]["api_responses"] = json!([
+            r#"{"errcode":40001,"errmsg":"expired"}"#,
+            r#"{"errcode":-1,"errmsg":"busy"}"#,
+            r#"{"errcode":40001,"errmsg":"expired"}"#,
+            r#"{"errcode":40001,"errmsg":"expired again"}"#
+        ]);
+        let result = execute_fixture(&fixture, true).unwrap();
+        assert_eq!(result["error_code"], 40001);
+        assert_eq!(result["token_calls"], 3);
+        assert_eq!(result["api_calls"], 4);
+        let uploads: Vec<_> = result["request_trace"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["kind"] == "api")
+            .collect();
+        for (row, token) in uploads
+            .iter()
+            .zip(["MEDIA2", "REFRESHED", "REFRESHED", "THIRD"])
+        {
+            assert!(row["target"].as_str().unwrap().ends_with(token));
+        }
+    }
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    #[tokio::test]
+    async fn cancelling_experimental_upload_closes_connection_while_awaiting_response() {
+        use super::apache_upload_service::ApacheUploadService;
+        use super::{
+            Arc, AsyncReadExt, CommonUploadData, CommonUploadParam, Duration, TcpListener,
+            WxMaDefaultConfig, WxMaService, WxMaServiceImpl, read_request, timeout,
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/upload", listener.local_addr().unwrap());
+        let config = Arc::new(WxMaDefaultConfig::new("fixture-app", "fixture-secret"));
+        let service = ApacheUploadService::wrap(WxMaServiceImpl::new_arc(config), false, false);
+        service
+            .wx_ma_config()
+            .update_access_token("fixture-token", 7200);
+        let task_service = Arc::clone(&service);
+        let task = tokio::spawn(async move {
+            let data = CommonUploadData::new(Some("cancel.bin".to_owned()), vec![0x61; 128]);
+            task_service
+                .upload(&url, CommonUploadParam::new("media", data))
+                .await
+        });
+
+        // 服务端已读完整实体但不发送响应。保持客户端存活，单独验证取消是否释放连接。
+        timeout(Duration::from_secs(5), async {
+            let (socket, _) = listener.accept().await.unwrap();
+            let mut request = read_request(socket).await.unwrap();
+            assert_eq!(request.target, "/upload?access_token=fixture-token");
+            assert!(
+                request
+                    .content_type
+                    .unwrap()
+                    .contains("boundary=httpclient_boundary_")
+            );
+            assert!(request.body.contains(&"a".repeat(128)));
+            task.abort();
+            assert!(task.await.unwrap_err().is_cancelled());
+            match request.stream.read(&mut [0; 1]).await {
+                Ok(0) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::ConnectionReset => {}
+                other => panic!("expected a closed upload connection, got {other:?}"),
+            }
+        })
+        .await
+        .expect("upload or cancellation timed out");
+    }
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    #[tokio::test]
+    async fn direct_media_rejects_missing_files_and_directories_before_token_request() {
+        use super::{Arc, WxErrorException, WxMaDefaultConfig, WxMaService, WxMaServiceImpl};
+        use wx_rust_miniapp::api::{WxMaMediaService, r#impl::WxMaMediaServiceImpl};
+        let config = Arc::new(WxMaDefaultConfig::new("fixture-app", "fixture-secret"));
+        let service: Arc<dyn WxMaService> =
+            WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
+                config,
+                reqwest::Client::new(),
+                vec![Arc::new(|_| panic!("unexpected network request"))],
+            );
+        let media = WxMaMediaServiceImpl::new_with_apache_file_upload_experimental(Arc::downgrade(
+            &service,
+        ));
+        let dir = tempfile::tempdir().unwrap();
+        for path in [dir.path().join("missing"), dir.path().to_owned()] {
+            let result = media.upload_media("image", path.to_str().unwrap()).await;
+            assert!(matches!(result, Err(WxErrorException::Io(_))));
+        }
+    }
+
+    #[cfg(feature = "apache-multipart-experimental")]
+    #[test]
+    fn direct_media_refresh_replays_file_and_preserves_headers() {
+        let mut fixture: Value = serde_json::from_str(
+            include_str!("../../../tools/compat/http/multipart-phase1-fixtures.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
+        let input = &mut fixture["input"];
+        input["loopback_port"] = json!(0);
+        let success = input["api_responses"][0].clone();
+        input["api_responses"] = json!([r#"{"errcode":40001,"errmsg":"expired"}"#, success]);
+        input["token_responses"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(r#"{"access_token":"SECOND","expires_in":7200}"#));
+        let result = super::execute_with_source(&fixture, true, true).unwrap();
+        let value = &result["value"];
+        assert_eq!(value["api_calls"], 2, "{result}");
+        assert_eq!(value["token_calls"], 2);
+        assert!(
+            value["response_body"]
+                .as_str()
+                .unwrap()
+                .contains("MEDIA-ID-001")
+        );
+        for (i, token) in [(1, "MEDIA1"), (3, "SECOND")] {
+            let row = &value["request_trace"][i];
+            let target = row["target"].as_str().unwrap();
+            assert!(target.contains("type=image") && target.ends_with(token));
+            assert_eq!(
+                row["custom_headers"]["x-wxrust-dynamic"],
+                json!(["api-hook-v1"])
+            );
+            assert!(
+                row["body_hex"]
+                    .as_str()
+                    .unwrap()
+                    .contains(fixture["input"]["file_bytes_hex"].as_str().unwrap())
+            );
+            assert!(
+                row["body_hex"]
+                    .as_str()
+                    .unwrap()
+                    .contains(&super::to_hex(b"phase1-binary-probe.bin"))
+            );
+        }
+    }
+
+    #[test]
+    fn multipart_transport_requires_explicit_selection() {
+        let matrix = include_str!("../../../tools/compat/http/multipart-phase1-fixtures.jsonl");
+        for line in matrix.lines() {
+            let mut fixture: Value = serde_json::from_str(line).unwrap();
+            fixture["input"]["loopback_port"] = json!(0);
+            for experimental in [false, true] {
+                let outcome = execute_fixture(&fixture, experimental);
+                if experimental && !cfg!(feature = "apache-multipart-experimental") {
+                    assert!(outcome.unwrap_err().to_string().contains("feature"));
+                    continue;
+                }
+                let result = outcome.unwrap();
+                let value = &result["value"];
+                assert_eq!(value["token_calls"], 1, "{result}");
+                assert_eq!(value["api_calls"], 1);
+                let trace = &value["request_trace"];
+                assert_eq!(
+                    trace[0]["custom_headers"]["x-wxrust-dynamic"],
+                    json!(["token-hook-v1"])
+                );
+                assert_eq!(
+                    trace[1]["custom_headers"]["x-wxrust-dynamic"],
+                    json!(["api-hook-v1"])
+                );
+                let content_type = trace[1]["content_type"].as_str().unwrap();
+                assert_eq!(
+                    content_type.contains("boundary=httpclient_boundary_"),
+                    experimental
+                );
+            }
+        }
+    }
 }

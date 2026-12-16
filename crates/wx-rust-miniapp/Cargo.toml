@@ -16,6 +16,8 @@ categories.workspace = true
 # 同步门面（WxMaServiceBlocking）：OnceLock 全局 current_thread runtime
 # + block_on 包装（仅 blocking.rs 内使用；tokio rt feature 已由 workspace 提供）
 sync = []
+# 显式构建实验媒体服务或运行回环差分时使用，默认服务不切换。
+apache-multipart-experimental = ["wx-rust-common/apache-multipart-experimental"]
 
 [lints]
 workspace = true
@@ -42,6 +44,7 @@ hmac = { workspace = true }
 # 并发验收基准（G7）专用 dev 依赖：criterion 与 common 侧同一版本；
 # futures-util 供 join_all 驱动并发批次（均为 workspace 既有依赖）
 [dev-dependencies]
+tempfile.workspace = true
 criterion = "0.8"
 futures-util = { workspace = true }
 

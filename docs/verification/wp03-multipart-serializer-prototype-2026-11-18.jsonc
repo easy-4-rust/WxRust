@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-18",
+  "scope": "P0-17 deterministic Apache HttpClient 5.5.2 Multipart entity serializer prototype",
+  "oracle": {
+    "repository": "binarywang/WxJava",
+    "version": "4.8.4.B",
+    "commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+    "httpclient5": "5.5.2"
+  },
+  "rust": {
+    "repository": "easy-4-rust/WxRust",
+    "branch": "feature/wxjava-1to1-phase1",
+    "baseline_head": "cf8945fbe23cc0bbd40ec57ed3c963426683b94f"
+  },
+  "design": {
+    "production_default_upload_path_changed": false,
+    "experimental_upload_method_added": true,
+    "experimental_method": "MediaUploadRequestExecutor::upload_with_apache_multipart_experimental",
+    "experimental_feature": "apache-multipart-experimental",
+    "experimental_feature_default_enabled": false,
+    "serializer_compiled_for_tests": true,
+    "serializer_compiled_for_opt_in_feature": true,
+    "optional_uuid_v4_dependency": true,
+    "reqwest_form_boundary_setter_public": false,
+    "reqwest_form_boundary_getter_public": true,
+    "reqwest_raw_body_transport_verified": true,
+    "fixed_boundary_test_only": true
+  },
+  "golden": {
+    "fixture_count": 10,
+    "exact_body_matches": 10,
+    "mismatches": 0,
+    "sha256": "ff7d0c3eccd00763dc3a1db82aa47db6bafab34caca425bc1f02c3f60d6a6ee5",
+    "cases": [
+      "ascii-media-only",
+      "ascii-common-one-field",
+      "ascii-common-multifield",
+      "unicode-name-and-filename",
+      "quoted-backslash-filename",
+      "empty-field-value",
+      "duplicate-field-names",
+      "latin1-name-and-filename",
+      "crlf-filename",
+      "supplementary-unicode"
+    ]
+  },
+  "validations": {
+    "java_oracle_replay": {
+      "cases": 10,
+      "structured_records_equal": 10,
+      "body_hex_equal": 10,
+      "content_type_equal": 10,
+      "content_length_equal": 10,
+      "generated_output_file_hash_compared": false,
+      "reason": "PowerShell UTF-8 BOM/newline output wrapper; entity bytes are compared via each record body_hex",
+      "input_fixture_sha256": "538738591458ec3f01954eb7ade09fa59e4bc7c563c21cb54c219a40d2020e65",
+      "golden_sha256": "ff7d0c3eccd00763dc3a1db82aa47db6bafab34caca425bc1f02c3f60d6a6ee5"
+    },
+    "serializer_tests": {
+      "passed": 10,
+      "failed": 0
+    },
+    "common_default_tests": {
+      "passed": 315,
+      "failed": 0,
+      "ignored": 0
+    },
+    "common_experimental_feature_tests": {
+      "passed": 316,
+      "failed": 0,
+      "ignored": 0,
+      "feature_only_upload_loopback_tests": 1
+    },
+    "experimental_upload_loopback_test": {
+      "passed": 1,
+      "failed": 0,
+      "assertions": [
+        "Apache UUIDv4 boundary prefix and parse",
+        "raw multipart body bytes",
+        "Content-Type",
+        "Content-Length",
+        "request interceptor header",
+        "successful response mapping"
+      ]
+    },
+    "python_harness": {
+      "passed": 57,
+      "failed": 0
+    },
+    "workspace_check_default_exit_code": 0,
+    "common_strict_clippy_all_features_exit_code": 0,
+    "cargo_toml_changed": true,
+    "cargo_lock_changed": false,
+    "cargo_fmt_check_exit_code": 0,
+    "git_diff_check_exit_code": 0
+  },
+  "production_differential": {
+    "raw_wire": "4/4 DIFFERENT",
+    "mime_semantics": "3/4 EQUAL",
+    "business_behavior": "UNVERIFIED",
+    "p0_17_complete": false,
+    "method_matrix_verified": 0
+  },
+  "git": {
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "release": false
+  }
+}

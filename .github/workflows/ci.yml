@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/wxjava-1to1-phase1]
   pull_request:
     branches: [main]
 
@@ -90,6 +90,13 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace
+
+      - name: Multipart compatibility and streaming uploads
+        run: |
+          cargo test -p wx-rust-common --features apache-multipart-experimental --lib util::http
+          cargo test -p wx-rust-miniapp --example phase1_http_oracle
+          cargo test -p wx-rust-miniapp --example phase1_http_oracle --features apache-multipart-experimental
+          python3 -m unittest discover -s tools/compat
 
       # Gate: block_on 仅允许出现在 sync 门面文件（blocking.rs）内
       - name: block_on gate

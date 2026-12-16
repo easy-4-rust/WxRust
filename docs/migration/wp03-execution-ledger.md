@@ -95,3 +95,75 @@
 - 源集合 SHA256 `ffa7e9f108812c52f737936e395504022f9f25c98f5730bb679f1575c17cf5ea`；Python Harness 44/44，MiniApp 3/3；全 Workspace `5028 passed / 0 failed / 1 ignored`（215 groups）；Fmt/Check/严格 Clippy exit0。
 - 技术报告 `docs/verification/wp03-media-file-compat-2026-11-15.md`，机器摘要 `docs/verification/wp03-media-file-compat-2026-11-15.json`，34 份可携带原始输入/日志/报告 `docs/verification/wp03-media-file-evidence-2026-11-15/`。
 - 未消除 Java deleteOnExit vs Rust 显式清理和随机文件名不同；外部 trait implementor 新增方法的源码兼容待评审；Multipart Raw Wire 依旧 DIFFERENT，方法矩阵 VERIFIED=0。不 commit/push/merge。
+
+## 2026-11-15 第八轮：托管式媒体文件生命周期与跨平台文件名安全
+
+- 从 HEAD cf8945f 的干净工作区继续；分支 feature/wxjava-1to1-phase1；WxJava Oracle 固定 4.8.4.B。所有临时构建使用 D:\WxRust-Phase1-continued-target-20261115。
+- 新增公开 WxMaMediaFile，包含 path()、into_path()、cleanup() 和 Drop；get_media_file_owned() 提供托管式返回，get_media_file()->PathBuf 和 get_media()->Vec<u8> 原签名保持不变。
+- Trait 新方法提供默认 unsupported 错误，既有下游实现者不需要新增必需方法；内置 MiniApp 实现覆盖。
+- PendingMediaFile 成功持久化时将路径/目录所有权交给 WxMaMediaFile；下载失败、流截断、Future 取消仍由 PendingMediaFile Drop 清理。
+- 文件名安全策略：同时剥离 POSIX/Windows 路径前缀；替换控制字符和 Windows 非法字符；修剪尾随点/空格；保护 CON/PRN/AUX/NUL/COM1..9/LPT1..9；prefix <=80 字符、extension <=32 字符；无扩展名不生成尾随点。
+- Unix 代码路径请求目录 0700、文件 0600；本轮运行主机是 Windows，因此 Unix 权限分支没有实机验证。
+- RED→GREEN：首轮新增类型/sanitizer 测试在缺少实现时编译失败；实现后文件名/下载专项 11/11、托管对象单元 3/3、真实 Token + Media Loopback 生命周期集成 1/1 通过。
+- MiniApp package 定向测试 cargo test -p wx-rust-miniapp --offline --locked：491 passed / 0 failed；最终 Workspace cargo test --workspace --offline --locked：5040 passed / 0 failed / 1 ignored（215 result groups），日志 SHA256 EEE702DD8A3767275D2266C1797B49326102DCCFF6D64FF47E03721D2FB9AAED；Workspace check 与 MiniApp strict Clippy 均 exit 0，日志 SHA256 分别 ACED3CB4E7082307AC2BEB511AA62ED3DEA0FCBD46AF997C7932335F77F95BB1、86A3DC9BB12D421A796481736582E5DD18E9521C707FD3524593C7F74D200D35；cargo fmt --all -- --check exit 0。日志位于 D:\WxRust-Phase1-continued-target-20261115\validation-20261115-final。
+- 技术报告 docs/verification/wp03-media-owned-lifecycle-2026-11-15.md；机器摘要 docs/verification/wp03-media-owned-lifecycle-2026-11-15.jsonc（仓库 .gitignore 忽略 *.json，故使用 .jsonc 后缀保存无注释 JSON）。
+- 不将 RAII 机制误称为 Java deleteOnExit 一比一：Java 在 JVM 退出时删除，Rust Drop 在所有者释放时尽力删除；PathBuf API 保留手动清理；外部文件句柄打开时 Windows 删除可能失败。Multipart Raw Wire 仍 DIFFERENT，方法矩阵 VERIFIED=0。
+- 未 commit/push/merge/release。
+
+## 2026-11-17 第九轮：P0-17 Multipart Boundary / Header 原始请求差分
+
+- 固定 WxJava 4.8.4.B Oracle `a49d6e1461752c06b752d2afd8aeeb7e6e78cefe`，Apache HttpClient 5.5.2；Rust 继续使用既有 dirty worktree，不 reset/clean/commit/push。
+- 深入检查 Apache `MultipartEntityBuilder` 字节码：Boundary 为 `httpclient_boundary_` + `UUID.randomUUID()`；EXTENDED + form-data 选择 `HttpRFC7578Multipart`。Reqwest 0.13.5 使用四个 `fast_random()` u64 组成的 4 段十六进制 boundary。随机值不同及生成格式不同均有证据。
+- Java Oracle 新增 TCP 前置代理，在 HttpServer 解析前捕获原始 HTTP Header block；比较器分别校验原始 Header block、Header 名序列、Header 语义、Content-Type 行、Content-Length、Part 原始 Header 字节和 body。不得用规范化 Header Map 代替 wire bytes。
+- CommonUpload ASCII Part Header：从 Rust HeaderMap 小写字段名修复为 Reqwest MIME metadata 的标准 `Content-Type` 字段名；仍存在 Java `charset=UTF-8` 与 Reqwest `charset=utf-8` 原始值大小写差异（MIME charset 语义相同）。
+- 多字段顺序：根据固定 Java HashMap bucket traversal 增加 Rust 顺序适配；三字段样本的顺序对齐，但 raw body 仍因 charset 原始值不同而不一致。
+- Unicode：Java EXTENDED/ISO-8859-1 对中文字段名得到 `??`，文件名采用 RFC5987 percent-encoded 参数；Reqwest 使用 UTF-8 `name*=` 与 quoted UTF-8 filename。字段名/文件名语义不同，不能归一化成相同。
+- 最新报告 `artifacts/phase1-diff/http-multipart-p017-20261117-05/report.json`：4 个场景全部严格 DIFFERENT；Media Upload / CommonUpload / Multi-field 的 MIME 语义 3/3 EQUAL，Unicode 1/1 DIFFERENT；四个场景的真实业务行为均 UNVERIFIED（Loopback response 是 canned response）。
+- Boundary substitution 仅为 forensic diagnostic，绝不进入 EQUIVALENT 条件；最新报告 Media Upload diagnostic true，其余 false，Raw Wire 仍 4/4 DIFFERENT。
+- Python Harness 56 passed；Workspace 5042 passed / 0 failed / 1 ignored（215 groups）；Workspace check、fmt check、git diff --check 均通过。报告与范围见 `docs/verification/wp03-multipart-raw-wire-2026-11-17.md` 和同名 `.jsonc`。
+- P0-17 继续 OPEN；方法矩阵 VERIFIED 仍为 0。未 commit/push/merge/release。
+
+## 2026-11-18 第十轮：Apache HC5 Multipart Serializer 独立原型
+
+- 固定 WxJava 4.8.4.B / Apache HttpClient 5.5.2；新增 MultipartSerializerOracle.java，通过 MultipartEntityBuilder.setBoundary(fixedBoundary) 生成 deterministic golden。该 boundary 注入仅用于 serializer probe，生产 WxJava 仍随机生成 boundary。
+- 研究 Reqwest 0.13.5 源码：公开 Form 只有 boundary() getter，没有 setter；FormParts::new() / gen_boundary() 为私有，无法通过公开 Multipart API 注入 Apache boundary。新增 Apache RFC7578 EXTENDED serializer，默认测试构建可用，非测试构建仅由非默认 `apache-multipart-experimental` feature 编译；默认上传路径保持不变。
+- Rust serializer 逐字节复现 Apache Content-Disposition、ISO-8859-1 name 替代、RFC5987 filename/filename* 双层编码、Content-Type charset 大小写、CRLF、二进制 payload 和结束 boundary。
+- 十组固定 boundary golden 10/10 body bytes EXACT。重新编译并执行 Java Oracle，10 条 JSON 记录与 checked-in golden 逐条结构化相等，包含 body_hex、Content-Type 和 Content-Length。两份输入 fixture SHA256 538738591458ec3f01954eb7ade09fa59e4bc7c563c21cb54c219a40d2020e65；两份 golden SHA256 FF7D0C3ECCD00763DC3A1DB82AA47DB6BAFAB34CACA425BC1F02C3F60D6A6EE5。Java 输出文件因 PowerShell UTF-8 BOM/换行包装未比较文件 SHA，逐记录 body_hex 才是字节证据。
+- Reqwest .body(bytes) + send_with_interceptors Loopback 测试：body 与 serializer bytes 逐字节一致，Content-Type 和 Content-Length 正确；interceptor Header 在线可见，interceptor 返回错误时网络未发出；HTTP 503 + errcode=40013 响应体仍映射为 WxError；流式上传取消后 TCP peer 观察到 EOF 且无后续 body bytes。另新增真实 CommonUploadParam / CommonUploadData 到 Apache Multipart Part 的 test-only 映射，复用生产 Java HashMap bucket-order 函数并命中多字段 golden。上述单元/Loopback 探针为 test-only，不代表完整 HTTP Header block 与 Apache 相等。
+- 新增非默认 Cargo feature `apache-multipart-experimental` 和 optional `uuid` v4 依赖；仅启用该 feature 时提供 `MediaUploadRequestExecutor::upload_with_apache_multipart_experimental`，默认 `upload()` 仍使用 Reqwest Form。该方法生成 `httpclient_boundary_{UUIDv4}`，通过 serializer 生成 body 并继续使用现有 interceptor 链；序列化后先 drop 原 param，降低网络发送期间内存占用，但序列化峰值仍短暂持有原始与实体两份文件字节。Cargo.lock 未变化。
+- feature-gated Loopback 测试验证 UUID boundary 形态、body bytes、Content-Type、Content-Length、拦截器 Header 与成功响应；启用 feature 的 Common crate 全量测试 316 passed / 0 failed / 0 ignored，其中包含 1 个实验上传测试；默认 Common crate 全量测试 315 passed / 0 failed / 0 ignored。Common strict Clippy `--all-features`、Workspace 默认 all-targets check、fmt check、git diff check 均通过。
+- serializer 会把 Vec 文件字节复制到完整 entity buffer，发送前释放原 param，但序列化峰值期间仍有双份字节；没有实现 Java InputStreamBody 的大文件流式语义。实验方法没有证明完整 HTTP Header block 与 Apache 相等，不能将其视为生产迁移完成。
+- 验证：Serializer/transport 专项 10 passed；Python Harness 57/57。
+- 详见 docs/verification/wp03-multipart-serializer-prototype-2026-11-18.md 和同名 .jsonc。真实生产 Raw Wire 仍 4/4 DIFFERENT，MIME 仍 3/4 EQUAL，业务行为仍 UNVERIFIED；P0-17 保持 OPEN，方法矩阵 VERIFIED=0。未 commit/push/merge/release。
+
+## 2026-12-14 第十一轮：P0-17 实验上传双运行时差分
+
+- 以相同七组输入分别运行默认和实验模式。基础四例的 MIME 与表单载荷从 3/4 提高到 4/4，完整原始请求均为 0/4。Header block 与随机 boundary 值仍不同。
+- HTTP 200 + 40013 的错误码一致。HTTP 503 时 Java 抛 HTTP 异常，Rust 解析为 40013。40001 刷新后 Java 的文件通道关闭，Rust 重放成功。两组严格比较均为 7 DIFFERENT、0 基础设施错误。
+- Python 65 项通过。Workspace 5052 通过、0 失败、1 忽略。实验 Common 316 项通过。示例覆盖默认路径隔离和等待响应时取消连接。
+- [验证报告](../verification/wp03-multipart-dual-runtime-2026-12-14.md) 与 [机器记录](../verification/wp03-multipart-dual-runtime-2026-12-14.jsonc)。P0-17 保持 OPEN，微信业务行为 UNVERIFIED，未切换默认路径。
+
+## 2026-12-14 第十二轮：P0-17 实验上传的错误优先级、重放与内存
+
+- 实验路径先检查最终 HTTP 状态。503 + 40013 已与 Java 同属 http_status，默认路径仍解析为微信错误 40013。连续 40001 仅刷新一次，系统繁忙的外层重试另起一轮。Java 文件通道关闭与 Rust 成功重放的差异仍为 ADAPTED。
+- 共享文件存储并按 64 KiB 分段，固定边界 10/10 命中 Java 字节样本。64 MiB 文件连续上传两次，3 个客户端进程的峰值工作集中位数为 71.76 MiB。32 MiB 文件中途取消与等待响应时取消均观察到连接关闭。
+- 默认与实验各 7 个场景均 DIFFERENT，基础设施错误 0。四组正常上传的实验 MIME 和表单载荷 4/4 相符，原始请求仍为 0/4，业务行为 UNVERIFIED。
+- 本轮 Workspace 5052 通过、0 失败、1 忽略。最后一次实验接口调整后，Common 实验 321 项，MiniApp 实验示例 5 项，默认示例 1 项，默认 Common 库单测 16 项均通过。Python 65 项通过。
+- [第四阶段报告](../verification/wp03-multipart-status-replay-2026-12-14.md) 和 [机器证据](../verification/wp03-multipart-status-replay-2026-12-14.jsonc)。P0-17 保持 OPEN，未升级方法矩阵。
+
+### 2026-12-15 · P0-17 第五阶段
+
+- 实验上传体支持已打开的普通文件。按 64 KiB 分块读取，逐次重放从零开始。截断检测与传输中取消通过。64 MiB 文件独立发送客户端的峰值工作集中位数为 8.09 MiB。默认媒体入口仍完整读取文件。
+- 默认、实验内存、实验磁盘各 7 个场景均 DIFFERENT，最终三组基础设施错误为 0。四组正常上传的 MIME 分别为 3/4、4/4、4/4。外层头和随机边界仍存在差异，真实微信行为 UNVERIFIED。
+- [第五阶段报告](../verification/wp03-multipart-disk-stream-2026-12-15.md) 与 [机器证据](../verification/wp03-multipart-disk-stream-2026-12-15.jsonc)。P0-17 保持 OPEN，未切换默认路径。
+
+### 2026-12-16 · P0-17 第六阶段
+
+- 显式实验构造器让媒体服务直接打开文件，默认服务和字节入口保持原策略。首次 POST 后替换原路径，令牌刷新后仍发送原文件，7 轮共 14 次回环 POST 均符合预期。64 MiB 样本的客户端峰值工作集中位数为 9.38 MiB。
+- 三种模式各 10 个场景严格结果均 DIFFERENT。实验模式下四组正常上传 MIME 与业务载荷均相符。Java 文件通道关闭与 Rust 成功重放的差异保留 ADAPTED。真实微信业务行为仍为 UNVERIFIED。
+- 默认工作区 5052 项通过、0 失败、1 忽略。[第六阶段报告](../verification/wp03-multipart-direct-media-2026-12-16.md) 与 [机器证据](../verification/wp03-multipart-direct-media-2026-12-16.jsonc)。P0-17 保持 OPEN。
+
+### 2026-12-16 · P0-17 第七阶段
+
+- 复核三组各 10 个回环样本，全部严格判定维持 DIFFERENT。两条实验路径的同名头值只有随机边界不同，客户端独有字段与额外重放独立记录。保持默认上传策略。真实微信仍为 UNVERIFIED。
+- [请求头与默认策略](../verification/wp03-multipart-headers-2026-12-16.md) 和 [机器证据](../verification/wp03-multipart-headers-2026-12-16.jsonc)。

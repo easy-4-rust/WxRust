@@ -13,10 +13,15 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
+import java.io.ByteArrayOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -118,11 +123,15 @@ public final class Phase1HttpOracle {
 
   private static final class LoopbackServer implements AutoCloseable {
     private final HttpServer server;
+    private final ServerSocket proxy;
     private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final ExecutorService proxyExecutor = Executors.newCachedThreadPool();
     private final AtomicInteger sequence = new AtomicInteger();
     private final AtomicInteger tokenCalls = new AtomicInteger();
     private final AtomicInteger apiCalls = new AtomicInteger();
     private final ConcurrentLinkedQueue<JsonObject> trace = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<String> rawHeaderBlocks = new ConcurrentLinkedQueue<>();
+    private volatile boolean closed;
     private final List<JsonElement> tokenResponses;
     private final List<JsonElement> apiResponses;
     private final String apiPath;
@@ -142,7 +151,65 @@ public final class Phase1HttpOracle {
       this.server.createContext(input.get("token_path").getAsString(), exchange -> handle("token", exchange));
       this.server.createContext(apiPath, exchange -> handle("api", exchange));
       this.server.setExecutor(executor);
+      this.proxy = new ServerSocket();
+      this.proxy.setReuseAddress(true);
+      this.proxy.bind(new InetSocketAddress(
+          InetAddress.getByName("127.0.0.1"), input.get("loopback_port").getAsInt()));
       this.server.start();
+      this.proxyExecutor.submit(() -> {
+        while (!closed) {
+          try {
+            Socket client = proxy.accept();
+            proxyExecutor.submit(() -> relay(client));
+          } catch (IOException error) {
+            if (!closed) throw new IllegalStateException("loopback raw capture proxy failed", error);
+          }
+        }
+      });
+    }
+
+    private static byte[] readRawHeaderBlock(InputStream input) throws IOException {
+      ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+      byte[] terminator = new byte[] {13, 10, 13, 10};
+      int matched = 0;
+      while (bytes.size() <= 65536) {
+        int value = input.read();
+        if (value < 0) throw new EOFException("request ended before CRLF CRLF");
+        bytes.write(value);
+        if (value == terminator[matched]) {
+          matched++;
+          if (matched == terminator.length) return bytes.toByteArray();
+        } else {
+          matched = value == 13 ? 1 : 0;
+        }
+      }
+      throw new IOException("raw request header block exceeds 65536 bytes");
+    }
+
+    private void relay(Socket client) {
+      try (client) {
+        byte[] rawHeaderBlock = readRawHeaderBlock(client.getInputStream());
+        rawHeaderBlocks.add(toHex(rawHeaderBlock));
+        try (Socket backend = new Socket(InetAddress.getByName("127.0.0.1"), server.getAddress().getPort())) {
+          OutputStream backendOutput = backend.getOutputStream();
+          backendOutput.write(rawHeaderBlock);
+          backendOutput.flush();
+          Thread upload = new Thread(() -> {
+            try {
+              client.getInputStream().transferTo(backendOutput);
+              backendOutput.flush();
+            } catch (IOException ignored) {
+              // The backend closes after its one response; this releases the client side.
+            }
+          }, "wxjava-loopback-proxy-upload");
+          upload.setDaemon(true);
+          upload.start();
+          backend.getInputStream().transferTo(client.getOutputStream());
+          client.getOutputStream().flush();
+        }
+      } catch (IOException ignored) {
+        // Missing trace/timeout is reported by the adapter as infrastructure failure.
+      }
     }
 
     private static List<JsonElement> responses(JsonArray values) {
@@ -152,7 +219,7 @@ public final class Phase1HttpOracle {
     }
 
     String baseUrl() {
-      return "http://127.0.0.1:" + server.getAddress().getPort();
+      return "http://127.0.0.1:" + proxy.getLocalPort();
     }
 
     private void handle(String kind, HttpExchange exchange) throws IOException {
@@ -172,6 +239,9 @@ public final class Phase1HttpOracle {
       else row.addProperty("content_type", contentType);
       row.addProperty("body", body);
       row.addProperty("body_hex", toHex(bodyBytes));
+      String rawHeaderBlockHex = rawHeaderBlocks.poll();
+      if (rawHeaderBlockHex == null) throw new IOException("raw HTTP header block capture missing");
+      row.addProperty("raw_header_block_hex", rawHeaderBlockHex);
       JsonObject customHeaders = new JsonObject();
       for (java.util.Map.Entry<String, JsonElement> entry : defaultHeaders.entrySet()) {
         JsonArray values = new JsonArray();
@@ -224,6 +294,12 @@ public final class Phase1HttpOracle {
 
     @Override
     public void close() {
+      closed = true;
+      try {
+        proxy.close();
+      } catch (IOException ignored) {
+      }
+      proxyExecutor.shutdownNow();
       server.stop(0);
       executor.shutdownNow();
     }

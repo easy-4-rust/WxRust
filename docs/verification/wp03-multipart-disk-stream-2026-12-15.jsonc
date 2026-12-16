@@ -1,0 +1,484 @@
+{
+  "source_sha256": "5fd57029e859aec6fa10ae2128597ad827eccc994bb3736196b04199ef7a7fed",
+  "modes": {
+    "file": {
+      "report_sha256": "752cf0ed3299ee98f61d913292d94d612969313827e5534945de1399d23bedef",
+      "binary_sha256": "e829d63816c2fa055d9192d2c8494f9d7454a3627e4d4914b9ab9554f0233474",
+      "counts": {
+        "DIFFERENT": 7
+      },
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          }
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "category": "http_status",
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "category": "http_status",
+            "kind": "exception"
+          }
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 2,
+            "api_calls": 1,
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 2,
+            "api_calls": 2
+          }
+        }
+      ]
+    },
+    "hc5": {
+      "report_sha256": "d561c3a265d912fc2929ea83eef75952640b0216504f247282faa628bf4ba5ab",
+      "binary_sha256": "e829d63816c2fa055d9192d2c8494f9d7454a3627e4d4914b9ab9554f0233474",
+      "counts": {
+        "DIFFERENT": 7
+      },
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          }
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "category": "http_status",
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "category": "http_status",
+            "kind": "exception"
+          }
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 2,
+            "api_calls": 1,
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 2,
+            "api_calls": 2
+          }
+        }
+      ]
+    },
+    "default": {
+      "report_sha256": "70b218e71b34a3ffb4ea5a523650a4ca43ef7a2722bd929ffafa4baca84fb902",
+      "binary_sha256": "74809aca466f328776fb638fd1d297919e9fbcc926e3c43f8d96db13f46fc074",
+      "counts": {
+        "DIFFERENT": 7
+      },
+      "cases": [
+        {
+          "id": "http-media-upload-multipart-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": true,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-multipart-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-unicode-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-multifield-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1
+          }
+        },
+        {
+          "id": "http-common-upload-error-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          }
+        },
+        {
+          "id": "http-common-upload-503-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": true,
+          "business_payload_equal": true,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "category": "http_status",
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 1,
+            "api_calls": 1,
+            "error_code": 40013,
+            "kind": "exception"
+          }
+        },
+        {
+          "id": "http-common-upload-token-replay-p017",
+          "strict_equal": false,
+          "mime_semantics_equal": false,
+          "business_payload_equal": false,
+          "http_header_semantics_equal": false,
+          "forensic_only_boundary_substitution_equal": false,
+          "java": {
+            "token_calls": 2,
+            "api_calls": 1,
+            "kind": "exception"
+          },
+          "rust": {
+            "token_calls": 2,
+            "api_calls": 2
+          }
+        }
+      ]
+    }
+  },
+  "oracle_commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+  "fixtures_sha256": "0780307f84ee347455ecbe7cc1d741b578144a218c12d75a2f45b4ac6240cf5e",
+  "first_upload_headers": {
+    "java": [
+      "Accept-Encoding",
+      "X-WxRust-Dynamic",
+      "X-WxRust-Probe",
+      "X-WxRust-Trace",
+      "Host",
+      "Content-Length",
+      "Content-Type",
+      "Connection",
+      "User-Agent"
+    ],
+    "rust": [
+      "content-type",
+      "content-length",
+      "x-wxrust-dynamic",
+      "accept",
+      "x-wxrust-probe",
+      "x-wxrust-trace",
+      "host"
+    ]
+  },
+  "windows_peak_samples": [
+    {
+      "file_mib": 0,
+      "uploads": 2,
+      "peak_ws_bytes": 8704000,
+      "peak_pagefile_bytes": 1601536,
+      "entity_bytes": 241,
+      "payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file_mib": 8,
+      "uploads": 2,
+      "peak_ws_bytes": 8339456,
+      "peak_pagefile_bytes": 1728512,
+      "entity_bytes": 8388849,
+      "payload_sha256": "7014ae0f2fc0fee42a440b97859207efb72ffee09d4864f7433f1bf756a17aca"
+    },
+    {
+      "file_mib": 64,
+      "uploads": 2,
+      "peak_ws_bytes": 8507392,
+      "peak_pagefile_bytes": 1998848,
+      "entity_bytes": 67109105,
+      "payload_sha256": "103f23a15401a701b73587902f16e3b5b3bf38a039d5c94b675a9a8e84dbd5b5"
+    },
+    {
+      "file_mib": 8,
+      "uploads": 2,
+      "peak_ws_bytes": 8417280,
+      "peak_pagefile_bytes": 1794048,
+      "entity_bytes": 8388849,
+      "payload_sha256": "7014ae0f2fc0fee42a440b97859207efb72ffee09d4864f7433f1bf756a17aca"
+    },
+    {
+      "file_mib": 64,
+      "uploads": 2,
+      "peak_ws_bytes": 8478720,
+      "peak_pagefile_bytes": 1912832,
+      "entity_bytes": 67109105,
+      "payload_sha256": "103f23a15401a701b73587902f16e3b5b3bf38a039d5c94b675a9a8e84dbd5b5"
+    },
+    {
+      "file_mib": 8,
+      "uploads": 2,
+      "peak_ws_bytes": 8474624,
+      "peak_pagefile_bytes": 1802240,
+      "entity_bytes": 8388849,
+      "payload_sha256": "7014ae0f2fc0fee42a440b97859207efb72ffee09d4864f7433f1bf756a17aca"
+    },
+    {
+      "file_mib": 64,
+      "uploads": 2,
+      "peak_ws_bytes": 8351744,
+      "peak_pagefile_bytes": 1732608,
+      "entity_bytes": 67109105,
+      "payload_sha256": "103f23a15401a701b73587902f16e3b5b3bf38a039d5c94b675a9a8e84dbd5b5"
+    }
+  ],
+  "probe_sha256": {
+    "disk_probe.py": "ec2f958ff28e06c5fc0386bfe9b784a8ddd70beea6dbeb4c467d76c816930203",
+    "disk_probe.rs": "6b832bfee0ef9dfb7839a5ee108bc709424a4823d4e918a792590e4d67265bd2"
+  },
+  "scope": "Loopback only. Direct file probe excludes fixture preparation and default media service.",
+  "business_behavior": "UNVERIFIED",
+  "p0_17": "OPEN"
+}

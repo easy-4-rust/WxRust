@@ -58,7 +58,22 @@
   - [ ] P0-11 Binary 下载完整兼容仍未收口：自定义 API Host 和文件字节对齐；新增 `get_media_file()->PathBuf` 文件语义适配，并保留 `get_media()->Vec<u8>`。真实双运行时成功文件、缺少 Content-Disposition、HTTP 503 三场景分别按显式文件语义/错误类别比较 3/3 EQUIVALENT；随机文件名严格结果不同、Java deleteOnExit 与 Rust 手动清理不同，外部 trait 实现者的源码兼容仍待审。见 `docs/verification/wp03-media-file-compat-2026-11-15.md`。
   - [x] 2026-11-15 修复 `WxMediaUploadResult` nullable/蛇形或驼峰字段映射引起的 MiniApp/CP 调用和测试编译错误：`cargo check --workspace --all-targets --offline --locked` 通过；40 项 Python Harness 与 18 项受影响定向 Rust 测试通过。完整 Workspace 首轮因 E 盘空间不足失败，但 D 盘独立 Target 的全量回归已实际执行并通过 `5025 passed / 0 failed / 1 ignored`（215 组，日志位于 `D:\\WxRust-Phase1-validation-20261115\\workspace-tests.log`），严格 Clippy `--all-targets --all-features -- -D warnings` 也已实际通过；最后整理示例类型别名后再次全量回归仍为 `5025 passed / 0 failed / 1 ignored`，具体 SHA256/日志见 `docs/verification/wp03-dynamic-interceptor-multipart-binary-2026-11-15.md`。
   - [ ] 继续验证并发刷新、取消、超时、跨实例缓存一致性和 Java/Rust 差分。
-  - [x] 2026-11-15 文件式下载 TDD 与真实差分 RED→GREEN：Python Harness 44/44、文件名解析 3/3、Workspace 5028 passed / 0 failed / 1 ignored（215 groups），fmt/check/严格 Clippy 通过；机器来源与原始 SHA 文件见 `docs/verification/wp03-media-file-compat-2026-11-15.json`。  - [ ] P0-12 MiniApp 文件式下载取消安全：临时文件在成功返回前由下载操作独占所有；下载错误或 Future 取消必须关闭句柄并删除部分文件及专属目录；成功返回 PathBuf 后由调用方负责清理。先建立真实 RED，再实现 RAII 清理并验证取消、正常成功及错误路径。  - [ ] P0-13 将 `get_media_file` 设为兼容性可选 Trait 方法：提供默认明确的 unsupported 错误，确保已有下游 `WxMaMediaService` 实现不因新增文件接口而必须修改；内置实现仍覆盖该方法。
+  - [x] 2026-11-15 文件式下载 TDD 与真实差分 RED→GREEN：Python Harness 44/44、文件名解析 3/3、Workspace 5028 passed / 0 failed / 1 ignored（215 groups），fmt/check/严格 Clippy 通过；详见 docs/verification/wp03-media-file-compat-2026-11-15.md。
+  - [x] P0-12 MiniApp 文件式下载取消安全：下载成功返回前由 PendingMediaFile 独占资源；下载失败、流截断或 Future 取消均关闭句柄并删除部分文件及专属目录；成功返回 PathBuf 后由调用方负责清理。
+  - [x] P0-13 get_media_file 为兼容性可选 Trait 方法，默认返回明确 unsupported 错误；旧版下游 WxMaMediaService 实现无需新增必需方法。
+  - [x] P0-14 新增 WxMaMediaFile 所有权托管 API：get_media_file_owned 返回托管对象，Drop best-effort 删除文件和专属目录；cleanup 返回显式 I/O 错误，into_path 转移清理责任。单元 3/3、真实 Loopback 生命周期集成 1/1 通过。
+  - [x] P0-15 下载文件名跨平台安全：路径前缀剥离、Windows 非法字符/控制字符替换、设备名保护、尾随点/空格处理、长度限制；Unix 临时目录/文件权限请求 0700/0600（本轮 Windows 未运行 Unix 权限验证）。
+  - [x] 2026-11-15 最终回归：fmt check 通过；Workspace 5040 passed / 0 failed / 1 ignored（215 result groups）；Workspace check 与 MiniApp strict Clippy 均通过。证据见 docs/verification/wp03-media-owned-lifecycle-2026-11-15.md。
+  - [ ] P0-16 Java deleteOnExit 与 Rust Drop 清理时点仍为 ADAPTED；PathBuf 便利接口仍需调用方清理，Windows 外部句柄打开时 Drop 删除可能失败。
+  - [ ] P0-17 Multipart Media/CommonUpload 原始 Wire boundary/Header 字节差异仍未解决；语义一致不等于 Raw Wire 一致。
+    - [x] 2026-11-17 深入核对 Apache HttpClient 5.5.2 / Reqwest 0.13.5 Boundary 生成、原始 HTTP Header block、Part Header、CRLF、Unicode 参数与多字段顺序；新增原始 TCP Header capture 和分层比较器。四场景 Raw Wire 4/4 DIFFERENT；MIME 3/4 EQUAL；业务行为 UNVERIFIED。比较器不使用 boundary substitution 作为通过条件。详见 `docs/verification/wp03-multipart-raw-wire-2026-11-17.md`。
+    - [x] 2026-11-18 建立 Apache HC5 deterministic serializer Oracle 与 Rust serializer；Java Oracle 重放 10/10 golden 记录，Rust 固定 boundary entity bytes 10/10 EXACT；真实 CommonUploadParam 映射命中多字段 golden；新增非默认 `apache-multipart-experimental` feature 和 opt-in 上传方法，Loopback 验证 UUID boundary 形态、body、Content-Length、interceptor 与成功响应。默认 Common crate 315 passed，feature-enabled Common crate 316 passed，Python Harness 57 passed；Workspace check / all-feature strict Clippy / fmt / diff check 通过。默认 upload 未切换；真实 Raw Wire 仍 4/4 DIFFERENT，业务行为 UNVERIFIED；大文件流式与外层 Header block 仍待验证。详见 `docs/verification/wp03-multipart-serializer-prototype-2026-11-18.md`。P0-17 仍未完成。
+    - [x] 2026-12-14 P0-17 实验上传双运行时差分：显式选择执行器，核实默认路径隔离、四组上传、错误响应及原始请求分层证据。详见 docs/verification/wp03-multipart-dual-runtime-2026-12-14.md。
+    - [x] 2026-12-14 P0-17 第四阶段：实验执行器优先处理 HTTP 状态，验证有界重放、分段发送及取消行为。详见 docs/verification/wp03-multipart-status-replay-2026-12-14.md。
+    - [x] 2026-12-15 P0-17 第五阶段：实验文件句柄分块读取、取消、重放与外层头差异实测。详见 docs/verification/wp03-multipart-disk-stream-2026-12-15.md。
+    - [x] 2026-12-16 P0-17 第六阶段：媒体服务直接打开文件，验证重放、错误、回环报文和客户端内存。详见 docs/verification/wp03-multipart-direct-media-2026-12-16.md。
+    - [x] 2026-12-16 P0-17 第七阶段：逐次核对外层请求头差异并记录默认路径选择依据。详见 docs/verification/wp03-multipart-headers-2026-12-16.md。
+    - [ ] P0-17 后续：使用独立测试小程序验证真实微信业务行为。默认上传策略未切换，Java 文件流重放差异保留为 ADAPTED。
 - [ ] T021 Pay：V2/V3 签名、证书、AES-GCM 回调验签、幂等。
   - [x] PAY-SIGN-UTF16：Map key 的 UTF-16 顺序修复；两项 golden 回归 RED→GREEN，11 个签名场景双运行时一致。
   - [ ] 上述结果不代表 V3/证书/通知/幂等完成。
