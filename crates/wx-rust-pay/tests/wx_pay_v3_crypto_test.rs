@@ -637,6 +637,25 @@ fn notify_verify_and_parse_flow() {
     let verifier = |_serial: &str, message: &[u8], sig: &str| {
         verify_sha256_rsa(&public_key, message, sig).unwrap_or(false)
     };
+    // 假签名不能抢占事件 ID，业务失败允许重试，成功后拒绝重复副作用。
+    use wx_rust_pay::util::wx_pay_notify_guard::WxPayNotifyGuard;
+    let guard = WxPayNotifyGuard::new(std::time::Duration::from_secs(60), 16).unwrap();
+    let process = |data: &str, merchant: &str, fail: bool| {
+        guard.process(merchant, data, &header, API_V3_KEY, verifier, |event| {
+            assert_eq!(event.result["mchid"], "1230000109");
+            if fail {
+                return Err(wx_rust_common::error::WxErrorException::from_code(
+                    -99, "retry",
+                ));
+            }
+            Ok(())
+        })
+    };
+    assert!(process(&format!("{notify_data} "), "1230000109", false).is_err());
+    assert!(process(&notify_data, "other", false).is_err());
+    assert!(process(&notify_data, "1230000109", true).is_err());
+    assert!(process(&notify_data, "1230000109", false).unwrap());
+    assert!(!process(&notify_data, "1230000109", true).unwrap());
     let result: NotifyV3Result<DecryptedNotifyPayload> =
         parse_notify_v3_result(&notify_data, Some(&header), API_V3_KEY, verifier)
             .expect("解析失败");

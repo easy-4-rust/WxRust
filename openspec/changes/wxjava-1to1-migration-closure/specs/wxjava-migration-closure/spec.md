@@ -158,3 +158,32 @@ The opt-in HC5 upload executor MUST check the final HTTP status before decoding 
 #### Scenario: 不同随机边界和客户端默认头
 - **WHEN** 上传包含不同边界、客户端默认头或多值拦截器头
 - **THEN** 按大小写不敏感的字段名报告每次配对的值差异，单独标记仅边界不同的 Content-Type，不忽略其他参数、重复值或未配对的重试
+
+### Requirement: 固定 Java 样本和独立增量
+离线验收 MUST 把原始九模块与后续 Store 分开标识，增量记录必须保留签名、来源与审查状态，不因文件命中升级为 VERIFIED。
+
+#### Scenario: 重放跨模块样本
+- **WHEN** 读取 Java 生成的期望值
+- **THEN** 检查输入、输出逐例一一对应、ID 唯一、所有目标模块均参与，并严格比较完整 JSON 值
+
+#### Scenario: 公开声明或行为变更
+- **WHEN** 比较两个固定提交的编译产物和源码
+- **THEN** 区分重载、增加、删除、声明变化及方法体差异，保留原基线分母不变
+
+### Requirement: 支付通知幂等处理
+可选的支付通知处理 MUST 先验签再解密，按商户与通知 ID 隔离。处理失败后应允许重试。
+
+#### Scenario: 同一有效通知重复投递
+- **WHEN** 同一商户收到相同的已验签通知
+- **THEN** 仅处理一次成功业务操作，验签失败不得占用幂等标识，未开启该入口时保持原解析行为
+
+### Requirement: HTTP 失败与重放边界
+小程序 Token 请求 MUST 拒绝最终状态码大于等于 300 的响应，禁止将其中的 Token 写入缓存。
+
+#### Scenario: 错误状态包含合法 Token
+- **WHEN** 普通或稳定版 Token 接口返回 503 和有效 JSON
+- **THEN** 上报 HTTP 状态错误且不发起业务请求
+
+#### Scenario: JSON 执行器收到 XML
+- **WHEN** GET 收到 XML 或文本 POST 收到带前导空白或声明的 XML
+- **THEN** 按语法错误处理且不回显正文，保留文本 POST 精确以 <xml> 开头时的原有分支

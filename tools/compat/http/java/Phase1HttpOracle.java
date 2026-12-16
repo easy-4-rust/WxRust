@@ -105,6 +105,7 @@ public final class Phase1HttpOracle {
   private static String exceptionCategory(Throwable error) {
     for (Throwable current = error; current != null; current = current.getCause()) {
       if (current.getClass().getSimpleName().equals("HttpResponseException")) return "http_status";
+      if (current instanceof com.google.gson.JsonSyntaxException) return "syntax_error";
       if (current instanceof NullPointerException) return "empty_response_runtime";
       if (current instanceof me.chanjar.weixin.common.error.WxErrorException wxError
           && wxError.getError() != null

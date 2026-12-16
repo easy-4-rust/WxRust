@@ -32,6 +32,10 @@ struct CountingServer {
 
 impl CountingServer {
     async fn start() -> Self {
+        Self::with_status("200 OK").await
+    }
+
+    async fn with_status(status: &'static str) -> Self {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("绑定端口");
@@ -55,7 +59,7 @@ impl CountingServer {
                     let _ = socket.read(&mut buf).await.unwrap_or(0);
                     let body = r#"{"access_token":"UNEXPECTED_HTTP_TOKEN","expires_in":7200}"#;
                     let response = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                         body.len(),
                         body
                     );
@@ -173,4 +177,41 @@ async fn waiter_returns_early_after_other_refresh() {
     );
 
     refresher.await.unwrap();
+}
+
+/// 被取消的等待者不应阻塞后续两个共享配置的服务，也不得多发请求。
+#[tokio::test]
+async fn cancelled_waiter_leaves_shared_refresh_available() {
+    let server = CountingServer::start().await;
+    let config = config_with_host(&server.url());
+    let guard = config.access_token_lock().lock_owned().await;
+    let waiting = WxMaServiceImpl::new_arc(config.clone());
+    let task = tokio::spawn(async move { waiting.get_access_token().await });
+    tokio::task::yield_now().await;
+    task.abort();
+    assert!(task.await.unwrap_err().is_cancelled());
+    assert_eq!(server.request_count(), 0);
+    drop(guard);
+    let first = WxMaServiceImpl::new_arc(config.clone());
+    let second = WxMaServiceImpl::new_arc(config);
+    let (a, b) = tokio::join!(first.get_access_token(), second.get_access_token());
+    assert_eq!(a.unwrap(), "UNEXPECTED_HTTP_TOKEN");
+    assert_eq!(b.unwrap(), "UNEXPECTED_HTTP_TOKEN");
+    assert_eq!(server.request_count(), 1);
+}
+
+#[tokio::test]
+async fn token_error_status_never_populates_cache() {
+    let server = CountingServer::with_status("503 Unavailable").await;
+    for stable in [false, true] {
+        let config = config_with_host(&server.url());
+        config.use_stable_access_token(stable);
+        config.set_access_token_url(&server.url());
+        let service = WxMaServiceImpl::new_arc(config.clone());
+        let error = service.get_access_token().await.unwrap_err().to_string();
+        assert!(error.contains("503"), "{error}");
+        assert!(!error.contains("UNEXPECTED_HTTP_TOKEN"));
+        assert!(config.is_access_token_expired());
+    }
+    assert_eq!(server.request_count(), 2);
 }

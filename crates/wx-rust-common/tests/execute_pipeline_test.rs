@@ -519,3 +519,29 @@ async fn token_invalid_refreshes_token_before_single_replay() {
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     assert_eq!(refresh_calls.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn bom_prefixed_xml_syntax_error_does_not_expose_body() {
+    let transport = MockTransport::new(|_| {
+        Ok(TransportResponse {
+            status: 200,
+            headers: vec![],
+            body: "\u{feff} \n<?xml version=\"1.0\"?><xml>private-data</xml>"
+                .as_bytes()
+                .to_vec(),
+        })
+    });
+    let ctx = PipelineContext {
+        transport: &transport,
+        access_token: "T1".into(),
+        uri: "https://mock.local/post".into(),
+        body: TransportBody::Text("{}".into()),
+        replay_on_token_invalid: true,
+        breaker: None,
+    };
+    let err = execute_pipeline(ctx, WxType::MiniApp, |_| Ok(()), None)
+        .await
+        .unwrap_err();
+    assert!(!err.to_string().contains("private-data"));
+    assert!(matches!(err, WxErrorException::Serde(_)));
+}

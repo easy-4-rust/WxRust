@@ -1,0 +1,154 @@
+{
+  "audit": {
+    "oracle_commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+    "object_source_counts": {
+      "weixin-java-common": 174,
+      "weixin-java-mp": 428,
+      "weixin-java-miniapp": 611,
+      "weixin-java-pay": 570,
+      "weixin-java-cp": 595,
+      "weixin-java-open": 240,
+      "weixin-java-channel": 618,
+      "weixin-java-aispeech": 25,
+      "weixin-java-qidian": 27
+    },
+    "object_inventory_counts": {
+      "weixin-java-common": 174,
+      "weixin-java-mp": 428,
+      "weixin-java-miniapp": 611,
+      "weixin-java-pay": 570,
+      "weixin-java-cp": 595,
+      "weixin-java-open": 240,
+      "weixin-java-channel": 618,
+      "weixin-java-aispeech": 25,
+      "weixin-java-qidian": 27
+    },
+    "object_total": 3288,
+    "method_total": 57440,
+    "matrix_total": 57440,
+    "method_status_counts": {
+      "CANDIDATE_MAPPED": 5480,
+      "CANDIDATE_FILE_ONLY": 48714,
+      "NEEDS_REVIEW": 3225,
+      "ADAPTED": 1,
+      "UNSUPPORTED": 16,
+      "PLATFORM_NA": 4
+    },
+    "finance_method_total": 21,
+    "finance_status_counts": {
+      "ADAPTED": 1,
+      "UNSUPPORTED": 16,
+      "PLATFORM_NA": 4
+    },
+    "errors": [],
+    "passed": true
+  },
+  "red": {
+    "sha256": {
+      "closure-fixtures.jsonl": "4fe5b64e47e89069734ad5a463718d6b77ff3afb01fb90610adefb5d0a4bd698",
+      "java.stdout.log": "b79502ee18db18c5886a59adee6267af8e7672b8299ee74a9379c3728e527905",
+      "rust.stdout.log": "43d57ecdbebbbf21f07628fdad8b7078bf2d6216e8c324101fb0cd0962d4660a"
+    },
+    "cases": {
+      "closure-token-503": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 1,
+        "rust_requests": 2
+      },
+      "closure-api-302": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-get-xml": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-post-declaration": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-post-space": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-post-schema": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-get-replay": {
+        "observed_equal": false,
+        "raw_headers_equal": false,
+        "java_requests": 4,
+        "rust_requests": 4
+      }
+    }
+  },
+  "final": {
+    "sha256": {
+      "closure-fixtures.jsonl": "4fe5b64e47e89069734ad5a463718d6b77ff3afb01fb90610adefb5d0a4bd698",
+      "java.stdout.log": "f05b851df891e86f29d0ef5f3308d049608e00cc517a81995fef84a1c06d7ea8",
+      "rust.stdout.log": "3a1882c1140d6d4a3cc6ed4ce442dbf23e4010d6958a6c32b1977c1e932fc824"
+    },
+    "cases": {
+      "closure-token-503": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 1,
+        "rust_requests": 1
+      },
+      "closure-api-302": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-get-xml": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-post-declaration": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-post-space": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-post-schema": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 2,
+        "rust_requests": 2
+      },
+      "closure-get-replay": {
+        "observed_equal": true,
+        "raw_headers_equal": false,
+        "java_requests": 4,
+        "rust_requests": 4
+      }
+    }
+  },
+  "sha256_lf": {
+    "docs/migration/4.8.6.B/api.csv": "f5ef012be7bf1aa3e16138009244964a601936834cca6001d2cbfd4404185ac4",
+    "docs/migration/4.8.6.B/sources.csv": "e45d5015b8e088dde27255cdc1eaffa3110bcbe7d4ca25328fd85a83c0fb8fd1",
+    "tools/compat/module-golden.jsonl": "d3bb36854ae7132e644207bdbc79bef94fdefd855448887ac1903058d432a095",
+    "tools/compat/module-inputs.jsonl": "48c131b2e573059a0e8cd81e47fbf9d34251ec666f1f9aa6f8a83814f3607c3a"
+  }
+}

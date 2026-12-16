@@ -514,7 +514,7 @@ def compare_records(fixtures: list[dict], java: list[dict], rust: list[dict]) ->
                     # Compare real HTTP failure category and server-observed wire trace,
                     # while retaining the original Java/Rust exception type and message.
                     if kinds == {'exception'}:
-                        allowed_categories = {'http_status', 'empty_response_runtime', 'empty_response_business', 'business_error', 'missing_content_disposition'}
+                        allowed_categories = {'syntax_error', 'http_status', 'empty_response_runtime', 'empty_response_business', 'business_error', 'missing_content_disposition'}
                         for result in (a, b):
                             if result.get('category') not in allowed_categories:
                                 raise ValueError('http_error requires a recognized HTTP exception category')

@@ -30,7 +30,7 @@ use wx_rust_common::bean::subscribemsg::{
     CategoryData, PubTemplateKeyword, PubTemplateTitleListResult, TemplateInfo,
 };
 use wx_rust_common::bean::{CommonUploadData, CommonUploadParam};
-use wx_rust_common::error::WxErrorException;
+use wx_rust_common::error::{WxErrorException, WxRuntimeError};
 use wx_rust_common::http::{HttpRequestInterceptor, send_with_interceptors};
 use wx_rust_common::util::SignUtils;
 use wx_rust_common::util::crypto::Sha1;
@@ -545,11 +545,7 @@ pub trait WxMaService: Send + Sync {
             _ => url_core::get_access_token_url(config.as_ref()),
         };
         let resp = self.send_http_request(self.http_client().get(&url)).await?;
-        let body = resp
-            .text()
-            .await
-            .map_err(|e| WxErrorException::Http(e.to_string()))?;
-        Ok(body)
+        read_token_response(resp).await
     }
 
     /// 通过稳定版接口获取 access_token（对应 Java 抽象方法 `doGetStableAccessTokenRequest`）。
@@ -571,11 +567,7 @@ pub trait WxMaService: Send + Sync {
         let resp = self
             .send_http_request(self.http_client().post(&url).json(&body))
             .await?;
-        let text = resp
-            .text()
-            .await
-            .map_err(|e| WxErrorException::Http(e.to_string()))?;
-        Ok(text)
+        read_token_response(resp).await
     }
 
     // ---- 门面核心业务（对应 Java WxMaService / BaseWxMaServiceImpl） ----
@@ -1689,4 +1681,17 @@ pub trait WxMaService: Send + Sync {
             .map(|p| p.to_string_lossy().to_string())
             .map_err(|e| WxErrorException::Io(e.to_string()))
     }
+}
+
+/// 对应 Java BasicResponseHandler，拒绝错误状态，避免将错误页中的凭证缓存。
+async fn read_token_response(resp: reqwest::Response) -> Result<String, WxErrorException> {
+    let status = resp.status().as_u16();
+    if status >= 300 {
+        return Err(WxErrorException::Runtime(WxRuntimeError::new(format!(
+            "HTTP response status: {status}"
+        ))));
+    }
+    resp.text()
+        .await
+        .map_err(|e| WxErrorException::Http(e.to_string()))
 }

@@ -317,6 +317,15 @@ where
         if simple_post && body_text.starts_with("<xml>") {
             break parse(resp);
         }
+        // Java 的 JSON 执行器拒绝 XML，错误信息不携带响应正文。
+        if body_text
+            .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
+            .starts_with('<')
+        {
+            break Err(WxErrorException::Serde(
+                "expected JSON, received markup".into(),
+            ));
+        }
         // 与标准执行器 handle_response 一致的 errcode 校验
         let wx_error = WxError::from_json_with_type(&body_text, Some(wx_type));
         if wx_error.error_code != 0 {

@@ -372,7 +372,7 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
             }
         }
         let client = reqwest::Client::builder()
-            .default_headers(default_headers)
+            .default_headers(default_headers.clone())
             .build()?;
         let mut interceptors: Vec<wx_rust_common::http::HttpRequestInterceptor> = Vec::new();
         if let Some(dynamic) = input["dynamic_headers"].as_object() {
@@ -386,6 +386,7 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                 dynamic["api_value"].as_str().ok_or("dynamic api header value missing")?
             )?;
             let token_path = input["token_path"].as_str().ok_or("token_path missing")?.to_owned();
+            let duplicate = default_headers.get(&name).cloned();
             interceptors.push(Arc::new(move |request: &mut reqwest::Request| {
                 let value = if request.url().path() == token_path {
                     token_value.clone()
@@ -393,6 +394,10 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                     api_value.clone()
                 };
                 request.headers_mut().insert(name.clone(), value);
+                // 此用例模拟 Apache 在动态头之后追加静态头的注册顺序。
+                if let Some(default) = &duplicate {
+                    request.headers_mut().append(name.clone(), default.clone());
+                }
                 Ok(())
             }));
         }
@@ -540,8 +545,10 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                     .iter()
                     .rev()
                     .find(|entry| entry["kind"] == "api");
-                let category = if matches!(&error, WxErrorException::Runtime(_)) {
-                    api_response.and_then(|entry| {
+                let category = if matches!(&error, WxErrorException::Serde(msg) if msg == "expected JSON, received markup") {
+                    Some("syntax_error")
+                } else if matches!(&error, WxErrorException::Runtime(_)) {
+                    request_trace.last().and_then(|entry| {
                         if entry["response_status"].as_u64().unwrap_or(200) >= 300 {
                             Some("http_status")
                         } else if entry["response_body"].as_str() == Some("") {
@@ -628,6 +635,51 @@ fn main() -> AdapterResult<()> {
 #[cfg(test)]
 mod tests {
     use super::{Value, execute_fixture, json};
+
+    #[test]
+    fn closure_status_syntax_and_header_order() {
+        let cases = include_str!("../../../tools/compat/http/closure-fixtures.jsonl");
+        assert_eq!(cases.lines().count(), 7);
+        for line in cases.lines() {
+            let mut fixture: Value = serde_json::from_str(line).unwrap();
+            fixture["input"]["loopback_port"] = json!(0);
+            let result = execute_fixture(&fixture, false).unwrap();
+            let data = result.get("value").unwrap_or(&result);
+            let (category, tokens, calls) = match fixture["id"].as_str().unwrap() {
+                "closure-token-503" => (Some("http_status"), 1, 0),
+                "closure-api-302" => (Some("http_status"), 1, 1),
+                "closure-get-xml" | "closure-post-declaration" | "closure-post-space" => {
+                    assert!(!result["message"].as_str().unwrap().contains('<'));
+                    (Some("syntax_error"), 1, 1)
+                }
+                "closure-post-schema" => (None, 1, 1),
+                "closure-get-replay" => (None, 2, 2),
+                id => panic!("unknown fixture {id}"),
+            };
+            assert_eq!(result["category"].as_str(), category);
+            assert_eq!(
+                result["kind"],
+                if category.is_some() {
+                    "exception"
+                } else {
+                    "value"
+                }
+            );
+            assert_eq!(data["api_calls"], calls);
+            assert_eq!(data["token_calls"], tokens);
+            for entry in data["request_trace"].as_array().unwrap() {
+                let value = if entry["kind"] == "token" {
+                    "token-override"
+                } else {
+                    "api-override"
+                };
+                assert_eq!(
+                    entry["custom_headers"]["x-wxrust-probe"],
+                    json!([value, "phase1"])
+                );
+            }
+        }
+    }
 
     #[cfg(feature = "apache-multipart-experimental")]
     fn upload_case(id: &str) -> Value {

@@ -290,6 +290,18 @@ fn redis_value_add_get_expire_expired_key_returns_none() {
     );
 }
 
+/// 两个独立检查器共享 Redis，跨实例可见，其他租户键不受影响。
+#[test]
+fn redis_duplicate_checker_across_instances() {
+    let first = WxMessageInRedisDuplicateChecker::new(shared_server().client(), 60);
+    let second = WxMessageInRedisDuplicateChecker::new(shared_server().client(), 60);
+    let id = unique_key("shared");
+    assert!(!first.is_duplicate(&format!("a:{id}")));
+    assert!(second.is_duplicate(&format!("a:{id}")));
+    assert!(!second.is_duplicate(&format!("b:{id}")));
+    assert!(first.is_duplicate(&format!("b:{id}")));
+}
+
 /// WxMessageInRedisDuplicateChecker 语义：首次检查非重复。
 ///
 /// 对应 Java `WxMessageInRedisDuplicateChecker.isDuplicate`。

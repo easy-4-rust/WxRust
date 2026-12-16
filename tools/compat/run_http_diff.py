@@ -210,9 +210,11 @@ def load_http_fixtures(path: Path) -> list[dict]:
                     ):
                         raise ValueError(f"{case_id}: response_headers must be a string map")
                 continue
-            if operation == "miniapp.http.post-xml-response":
-                if index != 0 or not body.startswith("<xml>"):
-                    raise ValueError(f"{case_id}: XML response must start with <xml> and be the first response")
+            if operation == "miniapp.http.post-xml-response" or (
+                    operation in GET_OPERATIONS and body.lstrip().startswith("<")):
+                # 保留原始前缀，显式比较 GET、声明和前导空白的 SDK 行为。
+                if index != 0 or not body.lstrip().startswith(("<xml>", "<?xml")):
+                    raise ValueError(f"{case_id}: expected an XML response at index zero")
                 continue
             value = json.loads(body)
             if not isinstance(value, dict) or not isinstance(value.get("errcode"), int):

@@ -19,3 +19,15 @@ workspace = true
 
 [package.metadata.docs.rs]
 all-features = true
+
+[dev-dependencies]
+serde_json.workspace = true
+wx-rust-pay.workspace = true
+wx-rust-cp.workspace = true
+wx-rust-mp.workspace = true
+wx-rust-miniapp.workspace = true
+wx-rust-open.workspace = true
+wx-rust-channel.workspace = true
+wx-rust-store.workspace = true
+wx-rust-aispeech.workspace = true
+wx-rust-qidian.workspace = true

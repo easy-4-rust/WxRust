@@ -106,6 +106,14 @@ class HttpRunnerInputTests(unittest.TestCase):
         self.assertEqual(rows[0]["operation"], "miniapp.http.get-custom-client-headers")
         self.assertEqual(rows[0]["input"]["default_headers"]["X-WxRust-Probe"], "phase1")
 
+    def test_closure_inputs_preserve_xml_prefixes_and_header_override(self):
+        cases = self.api.load_http_fixtures(Path(__file__).parent / "http/closure-fixtures.jsonl")
+        self.assertEqual(len(cases), 7)
+        self.assertTrue(cases[4]["input"]["api_responses"][0]["body"].startswith("  <xml>"))
+        for row in cases:
+            data = row["input"]
+            self.assertIn(data["dynamic_headers"]["name"], data["default_headers"])
+
     def test_loads_xml_and_empty_simple_post_response_fixtures(self):
         xml = self.valid_fixture()
         xml["id"] = "http-post-xml-response"
