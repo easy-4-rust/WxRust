@@ -332,6 +332,19 @@ class ComparatorTests(unittest.TestCase):
         }
         return self.api.compare_records([fixture], [java], [rust])
 
+    def test_default_upload_separates_framing_header_and_content(self):
+        left = self.multipart_record("a")
+        right = self.multipart_record("bb", text_header="content-type")
+        case = self.compare_multipart(left, right)["cases"][0]
+        self.assertEqual(case["boundary_length_delta"], 3)
+        self.assertEqual(case["other_length_delta"], 0)
+        self.assertEqual(case["part_differences"], [{"index": 1, "fields": ["raw_headers"]}])
+        self.assertFalse(case["raw_multipart_capture_equal"])
+        right = self.multipart_record("bb", payload=b"FILES")
+        case = self.compare_multipart(left, right)["cases"][0]
+        self.assertEqual(case["other_length_delta"], 1)
+        self.assertEqual(case["part_differences"], [{"index": 0, "fields": ["body"]}])
+
     def test_exact_raw_and_mime_parity_does_not_claim_business_behavior(self):
         java = self.multipart_record('fixed-boundary')
         rust = self.multipart_record('fixed-boundary')

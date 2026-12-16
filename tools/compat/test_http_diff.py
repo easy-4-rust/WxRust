@@ -161,13 +161,17 @@ class HttpRunnerInputTests(unittest.TestCase):
     def test_wire_evidence_must_match_selected_transport_on_every_attempt(self):
         hc5 = "httpclient_boundary_016bfd56-4e20-4658-af7c-0c6bde8e5ddf"
         reqwest = "6f0435560af6bed3-e694355372c35644-c0fcbac2b3e5622f-37e5dde3ac2885e3"
-        for experimental, expected, unexpected in [(True, hc5, reqwest), (False, reqwest, hc5)]:
+        for experimental in [True, False]:
             row = {"apache_multipart_experimental": experimental, "apache_multipart_file": False}
             with self.assertRaises(RuntimeError):
                 self.api.verify_rust_transport([row], [], experimental, True)
-            case = {"id": "probe", "rust_upload_boundaries": [expected]}
+            case = {"id": "probe", "operation": "miniapp.http.common-upload", "rust_upload_boundaries": [hc5]}
             self.api.verify_rust_transport([row], [case], experimental)
-            for invalid in ([unexpected], [unexpected, expected], ["bad-boundary"]):
+            with self.assertRaises(RuntimeError):
+                self.api.verify_rust_transport([row], [case], not experimental)
+            with self.assertRaises(RuntimeError):
+                self.api.verify_rust_transport([row], [dict(case, java_upload_boundaries=[hc5])], experimental)
+            for invalid in ([], [reqwest], [hc5, hc5], [hc5, reqwest], ["bad-boundary"]):
                 case["rust_upload_boundaries"] = invalid
                 with self.assertRaises(RuntimeError):
                     self.api.verify_rust_transport([row], [case], experimental)

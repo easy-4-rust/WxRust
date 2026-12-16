@@ -86,7 +86,7 @@ Adding the Rust file-returning media download method MUST NOT force existing dow
 
 ### Requirement: Explicit Multipart Differential Transport
 
-The HTTP differential runner MUST keep the default MiniApp upload path unchanged. Only an explicit experimental run MAY select the Apache serializer, and only for multipart upload comparisons. It MUST identify the selected Rust transport and reject missing or inconsistent transport evidence. Both modes MUST use the pinned Java implementation, the same fixture inputs and the existing strict comparison.
+The default MiniApp and experimental upload paths MUST share HC5 framing with fresh UUID v4 boundaries. Only an explicit experimental run MAY select the experimental status policy or direct file reader, and only for multipart upload comparisons. It MUST identify the selected Rust transport and reject missing or inconsistent transport evidence. Both modes MUST use the pinned Java implementation, the same fixture inputs and the existing strict comparison.
 
 #### Scenario: Experimental upload evidence
 
@@ -105,7 +105,7 @@ The HTTP differential runner MUST keep the default MiniApp upload path unchanged
 
 ### Requirement: Experimental multipart status and replay
 
-The opt-in HC5 upload executor MUST check the final HTTP status before decoding the WeChat error body. The default Reqwest Form executor MUST retain its current behavior.
+The opt-in HC5 upload executor MUST check the final HTTP status before decoding the WeChat error body. The default Reqwest executor MUST retain its existing response and retry behavior.
 
 #### Scenario: HTTP failure takes precedence
 
@@ -205,3 +205,17 @@ MiniApp and MP MUST support signing outgoing pipeline requests through injected 
 #### Scenario: Signed MP query order
 - **WHEN** a GET supplies a non-empty query string
 - **THEN** append it after access_token on initial send and refresh, preserving existing URL parameters and rejecting a second access_token before fetching credentials
+
+### Requirement: 默认上传分项核验
+生产默认路径的回环测试 MUST 使用独立随机边界，分别检查每次上传的字段名、文件名、原始字段头、有效载荷和长度。不得将诊断性边界替换结果作为原始一致结论。
+
+#### Scenario: 字段头与正文的差异分离
+- **WHEN** 文件名编码、文本字符集或边界改变
+- **THEN** 逐项报告原始字段头和载荷差异，单独记录长度差中由分隔符导致的字节数，保留严格原始判定
+
+### Requirement: 默认上传的 HC5 分段编码
+默认上传 MUST 通过 Reqwest 发送 HC5 风格的分段实体。每次使用新的 httpclient_boundary_ 加 UUID v4，按实际字节计算长度。保留原拦截器、响应处理和重试机制。非 ASCII 字段名使用可逆的 UTF-8 扩展参数，禁止替换为问号。实验入口独立保留 Java 原始字段名编码，默认入口不接受调用方指定边界。
+
+#### Scenario: 独立随机上传的字段头
+- **WHEN** 上传二进制、中文文件名和包含类似 MIME 头的文本字段
+- **THEN** 文件名参数与 HC5 相同，文本头使用 UTF-8，载荷逐字节保留，Content-Length 等于实际长度，重放重新生成边界

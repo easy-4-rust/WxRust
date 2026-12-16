@@ -17,8 +17,8 @@ workspace = true
 default = []
 ## 启用 Redis 存储（重复检查/分布式锁/配置存储）
 redis = ["dep:redis"]
-## 启用实验性的 Apache HttpClient 5.5.2 Multipart 序列化上传路径（不改变默认执行器）。
-apache-multipart-experimental = ["dep:uuid"]
+## 启用实验性的文件直读、边界回放和 HTTP 状态优先处理。
+apache-multipart-experimental = []
 
 [dependencies]
 async-trait.workspace = true
@@ -48,7 +48,7 @@ mime.workspace = true
 bytes.workspace = true
 futures-util.workspace = true
 redis = { workspace = true, optional = true }
-uuid = { version = "1.27.0", features = ["v4"], optional = true }
+uuid = { version = "1.27.0", features = ["v4"] }
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }

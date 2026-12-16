@@ -401,7 +401,28 @@ def _compare_upload_attempt(left: tuple, right: tuple) -> dict:
     business_payload_equal = (
         _multipart_business_payload(left_parts) == _multipart_business_payload(right_parts)
     )
+    # 按发送顺序定位差异。只记录不同的字段，不在日志中复制文件或表单内容。
+    differences = []
+    for index in range(max(len(left_parts), len(right_parts))):
+        if index >= len(left_parts) or index >= len(right_parts):
+            fields = ["missing_java" if index >= len(left_parts) else "missing_rust"]
+        else:
+            fields = [key for key in ("name", "filename", "content_type", "body")
+                      if left_parts[index][key] != right_parts[index][key]]
+            if left_part_headers[index] != right_part_headers[index]:
+                fields.append("raw_headers")
+        if fields:
+            differences.append({"index": index, "fields": fields})
+
+    # 正值表示 Rust 更长。仅在分隔符计数完整时拆分长度，避免把文件内容计为边界。
+    framing_delta = other_delta = None
+    if left_boundary_count_valid and right_boundary_count_valid:
+        framing_delta = len(right_boundary) * right_boundary_count - len(left_boundary) * left_boundary_count
+        other_delta = len(right_body) - len(left_body) - framing_delta
     return {
+        'part_differences': differences,
+        'boundary_length_delta': framing_delta,
+        'other_length_delta': other_delta,
         'raw_multipart_capture_equal': raw_request_equal,
         'raw_http_header_block_captured': True,
         'raw_http_header_block_equal': raw_header_block_equal,

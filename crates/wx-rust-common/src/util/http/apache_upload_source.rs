@@ -1,7 +1,12 @@
 use bytes::Bytes;
+#[cfg(any(test, feature = "apache-multipart-experimental"))]
 use std::fs::File;
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io;
+#[cfg(any(test, feature = "apache-multipart-experimental"))]
+use std::io::{Read, Seek, SeekFrom};
+#[cfg(any(test, feature = "apache-multipart-experimental"))]
 use std::sync::{Arc, Mutex};
+#[cfg(any(test, feature = "apache-multipart-experimental"))]
 use std::time::SystemTime;
 
 /// 共享文件句柄或内存，逻辑偏移由每次上传单独保存。
@@ -9,6 +14,7 @@ use std::time::SystemTime;
 #[derive(Clone)]
 pub(super) enum ApacheUploadSource {
     Memory(Bytes),
+    #[cfg(any(test, feature = "apache-multipart-experimental"))]
     File {
         handle: Arc<Mutex<File>>,
         length: u64,
@@ -18,6 +24,7 @@ pub(super) enum ApacheUploadSource {
 
 impl ApacheUploadSource {
     /// 接收普通文件，记录重放时校验的长度和可用的修改时间。
+    #[cfg(any(test, feature = "apache-multipart-experimental"))]
     pub(super) fn file(file: File) -> io::Result<Self> {
         let meta = file.metadata()?;
         if !meta.is_file() {
@@ -37,6 +44,7 @@ impl ApacheUploadSource {
     pub(super) fn len(&self) -> u64 {
         match self {
             Self::Memory(bytes) => bytes.len() as u64,
+            #[cfg(any(test, feature = "apache-multipart-experimental"))]
             Self::File { length, .. } => *length,
         }
     }
@@ -45,6 +53,7 @@ impl ApacheUploadSource {
     pub(super) async fn read(&self, offset: u64, size: usize) -> io::Result<Bytes> {
         match self {
             Self::Memory(bytes) => Ok(bytes.slice(offset as usize..offset as usize + size)),
+            #[cfg(any(test, feature = "apache-multipart-experimental"))]
             Self::File { .. } => {
                 let source = self.clone();
                 tokio::task::spawn_blocking(move || source.read_file(offset, size))
@@ -54,6 +63,7 @@ impl ApacheUploadSource {
         }
     }
 
+    #[cfg(any(test, feature = "apache-multipart-experimental"))]
     fn read_file(&self, offset: u64, size: usize) -> io::Result<Bytes> {
         let Self::File {
             handle,

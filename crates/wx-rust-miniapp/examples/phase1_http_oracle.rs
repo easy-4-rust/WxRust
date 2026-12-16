@@ -681,7 +681,6 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "apache-multipart-experimental")]
     fn upload_case(id: &str) -> Value {
         let mut row = include_str!("../../../tools/compat/http/multipart-error-fixture.jsonl")
             .lines()
@@ -914,6 +913,60 @@ mod tests {
     }
 
     #[test]
+    fn default_form_preserves_status_and_refresh_contracts() {
+        let failure = execute_fixture(&upload_case("http-common-upload-503-p017"), false).unwrap();
+        assert_eq!(failure["error_code"], 40013);
+        let fixture = upload_case("http-common-upload-token-replay-p017");
+        let result = execute_fixture(&fixture, false).unwrap();
+        let trace = &result["value"]["request_trace"];
+        assert_eq!(result["value"]["api_calls"], 2);
+        assert_eq!(result["value"]["token_calls"], 2);
+        assert_ne!(trace[1]["content_type"], trace[3]["content_type"]);
+        for (index, token) in [(1, "MEDIA2"), (3, "REFRESHED")] {
+            let request = &trace[index];
+            assert!(request["target"].as_str().unwrap().ends_with(token));
+            assert_eq!(
+                request["custom_headers"]["x-wxrust-dynamic"],
+                json!(["api-hook-v1"])
+            );
+            let body = request["body_hex"].as_str().unwrap();
+            assert!(body.contains("00010203fffe0d0a4142437f8081"));
+            assert!(body.contains(&super::to_hex(
+                b"Content-Type: text/plain; charset=UTF-8\r\n"
+            )));
+        }
+    }
+
+    #[test]
+    fn default_form_aligns_metadata_without_editing_payloads() {
+        let mut fixture =
+            include_str!("../../../tools/compat/http/multipart-phase1-fixtures.jsonl")
+                .lines()
+                .map(|line| serde_json::from_str::<Value>(line).unwrap())
+                .find(|row| row["id"] == "http-common-upload-unicode-p017")
+                .unwrap();
+        let payload = "Content-Type: text/plain; charset=utf-8\r\n\r\n; filename=\"a b\"";
+        fixture["input"]["loopback_port"] = json!(0);
+        fixture["input"]["file_bytes_hex"] = json!(super::to_hex(payload.as_bytes()));
+        fixture["input"]["form_fields"] = json!({"描述":payload});
+        let result = execute_fixture(&fixture, false).unwrap();
+        let trace = &result["value"]["request_trace"][1];
+        assert!(
+            trace["content_type"]
+                .as_str()
+                .unwrap()
+                .contains("boundary=httpclient_boundary_")
+        );
+        let body = trace["body"].as_str().unwrap();
+        assert_eq!(body.matches(payload).count(), 2);
+        assert!(body.contains("name*=utf-8''%E6%8F%8F%E8%BF%B0"));
+        assert!(body.contains("Content-Type: text/plain; charset=UTF-8\r\n"));
+        assert!(body.contains("filename=\"%E9%98%B6%E6%AE%B5"));
+        assert!(body.contains("filename*=\"UTF-8''UTF-8%27%27%25E9"));
+        assert_eq!(super::to_hex(body.as_bytes()), trace["body_hex"]);
+    }
+
+    #[test]
     fn multipart_transport_requires_explicit_selection() {
         let matrix = include_str!("../../../tools/compat/http/multipart-phase1-fixtures.jsonl");
         for line in matrix.lines() {
@@ -939,10 +992,15 @@ mod tests {
                     json!(["api-hook-v1"])
                 );
                 let content_type = trace[1]["content_type"].as_str().unwrap();
-                assert_eq!(
-                    content_type.contains("boundary=httpclient_boundary_"),
-                    experimental
-                );
+                assert!(content_type.contains("boundary=httpclient_boundary_"));
+                if fixture["id"] == "http-common-upload-unicode-p017" {
+                    let body = trace[1]["body"].as_str().unwrap();
+                    assert_eq!(
+                        body.contains("name*=utf-8''%E6%8F%8F%E8%BF%B0"),
+                        !experimental
+                    );
+                    assert_eq!(body.contains("name=\"??\""), experimental);
+                }
             }
         }
     }

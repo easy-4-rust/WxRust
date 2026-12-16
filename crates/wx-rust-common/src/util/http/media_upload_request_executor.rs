@@ -2,12 +2,11 @@
 //!
 //! 对应 Java `me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor`
 //! （及 Apache/OkHttp/Jodd/HttpComponents 四后端，均为 `PLATFORM_NA`）。
-//! Rust 以 reqwest multipart 统一实现。
+//! Rust 通过 reqwest 发送 HC5 风格的分段实体。
 
+use super::apache_upload_body::ApacheUploadBody;
 use async_trait::async_trait;
-use reqwest::multipart::{Form, Part};
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use crate::bean::CommonUploadParam;
 use crate::enums::WxType;
@@ -94,7 +93,34 @@ impl MediaUploadRequestExecutor {
         .await
     }
 
-    /// 以 multipart 形式上传。
+    // 共用实体编码，响应处理仍由各入口决定。每次调用均重新执行原有拦截器。
+    async fn send_multipart(
+        &self,
+        uri: &str,
+        data: ApacheUploadBody,
+        id: uuid::Uuid,
+        preserve_names: bool,
+    ) -> Result<reqwest::Response, WxErrorException> {
+        use super::apache_multipart_serializer::outer_content_type;
+
+        let boundary = format!("httpclient_boundary_{id}");
+        let (length, segments) = data
+            .into_segments(&boundary, preserve_names)
+            .await
+            .map_err(WxErrorException::Http)?;
+        send_with_interceptors(
+            &self.client,
+            self.client
+                .post(uri)
+                .header(reqwest::header::CONTENT_TYPE, outer_content_type(&boundary))
+                .header(reqwest::header::CONTENT_LENGTH, length)
+                .body(reqwest::Body::wrap_stream(segments)),
+            &self.interceptors,
+        )
+        .await
+    }
+
+    /// 以 multipart 形式上传。采用 HC5 随机边界和文件名编码，非 ASCII 字段名使用 UTF-8 扩展参数。
     ///
     /// # 参数
     /// - `uri`：上传接口地址
@@ -106,58 +132,10 @@ impl MediaUploadRequestExecutor {
         param: CommonUploadParam,
         wx_type: WxType,
     ) -> Result<String, WxErrorException> {
-        let mut form = Form::new();
-        let file_name = param
-            .data
-            .file_name
-            .clone()
-            .unwrap_or_else(|| "file".to_string());
-        let part = Part::bytes(param.data.content)
-            .file_name(file_name)
-            .mime_str("application/octet-stream")
-            .map_err(|error| WxErrorException::Http(error.to_string()))?;
-        form = form.part(param.name, part);
-        if let Some(fields) = param.form_fields {
-            for (name, value) in java_hashmap_iteration_order(fields) {
-                // Use Reqwest's MIME metadata instead of a custom HeaderMap:
-                // this emits the canonical "Content-Type" field name like Apache HC5.
-                // Reqwest's mime crate lowercases the charset token ("utf-8" vs "UTF-8");
-                // this is MIME-equivalent but remains a strict raw-byte difference.
-                let text_part = Part::bytes(value.into_bytes())
-                    .mime_str("text/plain; charset=UTF-8")
-                    .map_err(|error| WxErrorException::Http(error.to_string()))?;
-                form = form.part(name, text_part);
-            }
-        }
-        // Apache HttpComponents EXTENDED emits an outer ISO-8859-1 charset.
-        // Keep Reqwest's generated boundary unchanged while matching that header.
-        let mut interceptors = Vec::with_capacity(self.interceptors.len() + 1);
-        interceptors.push(Arc::new(|request: &mut reqwest::Request| {
-            let current = request
-                .headers()
-                .get(reqwest::header::CONTENT_TYPE)
-                .and_then(|value| value.to_str().ok())
-                .map(str::to_owned);
-            if let Some(current) = current {
-                if let Some((_, boundary)) = current.split_once("boundary=") {
-                    let compatible = reqwest::header::HeaderValue::from_str(&format!(
-                        "multipart/form-data; charset=ISO-8859-1; boundary={boundary}"
-                    ))
-                    .map_err(|error| WxErrorException::Http(error.to_string()))?;
-                    request
-                        .headers_mut()
-                        .insert(reqwest::header::CONTENT_TYPE, compatible);
-                }
-            }
-            Ok(())
-        }) as HttpRequestInterceptor);
-        interceptors.extend(self.interceptors.iter().cloned());
-        let resp = send_with_interceptors(
-            &self.client,
-            self.client.post(uri).multipart(form),
-            &interceptors,
-        )
-        .await?;
+        let resp = self
+            .send_multipart(uri, param.into(), uuid::Uuid::new_v4(), true)
+            .await?;
+        // 默认入口维持原响应解码与业务错误重试策略。
         let body = resp.text().await?;
         SimpleGetRequestExecutor::handle_response(wx_type, &body)
     }
@@ -180,7 +158,7 @@ impl MediaUploadRequestExecutor {
 
     /// 按指定的 UUID 生成 HC5 边界，发送至 uri，按 wx_type 解析响应或返回传输错误。
     /// 对应 Java: MultipartEntityBuilder#setBoundary。用于重现已知请求，调用方需确保边界不与 data 冲突。
-    /// 普通上传使用 upload_prepared_apache_multipart_experimental 自动生成随机值。
+    /// 默认上传和实验文件上传均自动生成随机值。
     pub async fn upload_with_apache_boundary(
         &self,
         uri: &str,
@@ -188,24 +166,9 @@ impl MediaUploadRequestExecutor {
         wx_type: WxType,
         id: uuid::Uuid,
     ) -> Result<String, WxErrorException> {
-        use super::apache_multipart_serializer::outer_content_type;
         use crate::error::WxRuntimeError;
 
-        let boundary = format!("httpclient_boundary_{id}");
-        let (length, segments) = data
-            .into_segments(&boundary)
-            .await
-            .map_err(WxErrorException::Http)?;
-        let response = send_with_interceptors(
-            &self.client,
-            self.client
-                .post(uri)
-                .header(reqwest::header::CONTENT_TYPE, outer_content_type(&boundary))
-                .header(reqwest::header::CONTENT_LENGTH, length)
-                .body(reqwest::Body::wrap_stream(segments)),
-            &self.interceptors,
-        )
-        .await?;
+        let response = self.send_multipart(uri, data, id, false).await?;
         // HC5 先检查状态，防止错误页中的业务码触发刷新或重传。错误中不记录 URL 或响应体。
         let status = response.status().as_u16();
         if status >= 300 {
@@ -254,7 +217,7 @@ mod tests {
             let ct = request.headers()[reqwest::header::CONTENT_TYPE]
                 .to_str()
                 .unwrap();
-            assert!(ct.contains("boundary=") && !ct.contains("httpclient_boundary_"));
+            assert!(ct.contains("boundary=httpclient_boundary_"));
             Err(WxErrorException::Http("default form".into()))
         });
         let executor =

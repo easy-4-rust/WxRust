@@ -37,6 +37,7 @@ pub(crate) fn serialize_hc5_extended(
             part.name,
             part.filename,
             part.content_type,
+            false,
         )?;
         body.extend_from_slice(part.body);
         body.extend_from_slice(b"\r\n");
@@ -61,13 +62,16 @@ pub(super) fn write_part_header(
     name: &str,
     filename: Option<&str>,
     content_type: &str,
+    preserve_names: bool,
 ) -> Result<(), String> {
-    validate_parameter_name(name)?;
+    if !preserve_names {
+        validate_parameter_name(name)?;
+    }
     validate_header_value(content_type, "part Content-Type")?;
     output.extend_from_slice(b"--");
     output.extend_from_slice(boundary.as_bytes());
     output.extend_from_slice(b"\r\n");
-    write_content_disposition(output, name, filename);
+    write_content_disposition(output, name, filename, preserve_names);
     output.extend_from_slice(b"Content-Type: ");
     output.extend_from_slice(content_type.as_bytes());
     output.extend_from_slice(b"\r\n\r\n");
@@ -125,10 +129,27 @@ fn validate_header_value(value: &str, label: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn write_content_disposition(output: &mut Vec<u8>, name: &str, filename: Option<&str>) {
-    output.extend_from_slice(b"Content-Disposition: form-data; name=\"");
-    output.extend_from_slice(&encode_iso_8859_1_lossy(name));
-    output.push(b'"');
+fn write_content_disposition(
+    output: &mut Vec<u8>,
+    name: &str,
+    filename: Option<&str>,
+    preserve_names: bool,
+) {
+    output.extend_from_slice(b"Content-Disposition: form-data; ");
+    // 默认保留可逆的字段名，避免不同中文键在 Java 的 ISO-8859-1 转换后都变成问号。
+    // 同时转义控制字符、引号和反斜杠，禁止用户输入形成额外的请求头。
+    if preserve_names
+        && name
+            .chars()
+            .any(|ch| !ch.is_ascii() || ch.is_control() || matches!(ch, '"' | '\\'))
+    {
+        output.extend_from_slice(b"name*=utf-8''");
+        output.extend_from_slice(rfc5987_percent_encode(name).as_bytes());
+    } else {
+        output.extend_from_slice(b"name=\"");
+        output.extend_from_slice(&encode_iso_8859_1_lossy(name));
+        output.push(b'"');
+    }
 
     if let Some(filename) = filename {
         output.extend_from_slice(b"; filename=\"");

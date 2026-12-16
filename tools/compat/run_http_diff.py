@@ -262,19 +262,22 @@ def verify_java_provenance(log: str, expected_dirs: list[Path]) -> None:
 
 def verify_rust_transport(rows: list[dict], cases: list[dict], experimental: bool,
                           disk: bool = False) -> None:
-    """Verify the adapter selection independently against captured boundary shapes."""
+    """Verify adapter flags and fresh HC5 boundaries for every observed POST."""
     if any(not isinstance(row, dict) or row.get("apache_multipart_experimental") is not experimental
            or row.get("apache_multipart_file") is not disk for row in rows):
         raise RuntimeError("Rust adapter transport selection missing or incorrect")
+    seen = set()
     for case in cases:
         boundaries = case.get("rust_upload_boundaries", [])
-        if experimental and not boundaries:
-            raise RuntimeError(f"{case['id']}: missing experimental upload capture")
+        if not boundaries and (experimental or case.get("operation") in UPLOAD_OPERATIONS):
+            raise RuntimeError(f"{case['id']}: missing upload capture")
+        # Both paths use HC5 framing. Adapter flags, attempt counts and the independent
+        # status/Unicode regressions distinguish the policies, not boundary spelling.
         for boundary in boundaries:
-            valid = (is_hc5_boundary(boundary) if experimental else
-                     re.fullmatch(r"[0-9a-f]{16}(?:-[0-9a-f]{16}){3}", boundary))
-            if not valid:
-                raise RuntimeError(f"{case['id']}: captured boundary contradicts Rust transport")
+            if (not is_hc5_boundary(boundary) or boundary in seen
+                    or boundary in case.get("java_upload_boundaries", [])):
+                raise RuntimeError(f"{case['id']}: invalid, reused or shared upload boundary")
+            seen.add(boundary)
 
 
 def main() -> int:
@@ -287,7 +290,7 @@ def main() -> int:
     mode.add_argument("--apache-multipart-file", action="store_true",
                       help="Stage fixture bytes on disk before the experimental HC5 upload")
     mode.add_argument("--apache-multipart-experimental", action="store_true",
-                        help="Use the opt-in Rust HC5 serializer for multipart upload fixtures only")
+                        help="Use experimental status handling and Java field-name encoding for upload fixtures")
     args = parser.parse_args()
     disk = args.apache_multipart_file
     experimental = args.apache_multipart_experimental or disk

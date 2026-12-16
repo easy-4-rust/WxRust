@@ -10,7 +10,7 @@ use crate::bean::CommonUploadParam;
 
 const FILE_CHUNK_SIZE: usize = 64 * 1024;
 
-/// 可重放的实验上传数据。令牌刷新时仅复制共享引用。
+/// 可重放的分段上传数据。令牌刷新时仅复制共享引用。
 /// 对应 Java: me.chanjar.weixin.common.executor.CommonUploadRequestExecutorHttpComponentsImpl.InnerStreamBody
 #[derive(Clone)]
 pub struct ApacheUploadBody {
@@ -39,6 +39,7 @@ impl ApacheUploadBody {
     /// 接收文件字段名、展示文件名、已打开的普通文件及文本字段，返回可重放的上传体或文件错误。
     /// 从文件开头读取，调用方须保证发送及重试期间不修改文件或通过副本操作游标。
     /// 对应 Java: CommonUploadRequestExecutorHttpComponentsImpl.InnerStreamBody
+    #[cfg(any(test, feature = "apache-multipart-experimental"))]
     pub fn from_file(
         name: impl Into<String>,
         filename: impl Into<String>,
@@ -54,6 +55,7 @@ impl ApacheUploadBody {
     }
 
     /// 返回本次上传是否从已打开的文件句柄读取，用于核对重放时的数据来源。
+    #[cfg(any(test, feature = "apache-multipart-experimental"))]
     pub fn is_file_backed(&self) -> bool {
         matches!(self.content, ApacheUploadSource::File { .. })
     }
@@ -62,6 +64,7 @@ impl ApacheUploadBody {
     pub(super) async fn into_segments(
         self,
         boundary: &str,
+        preserve_names: bool,
     ) -> Result<(u64, impl Stream<Item = std::io::Result<Bytes>> + use<>), String> {
         validate_boundary(boundary)?;
         let mut prefix = Vec::new();
@@ -71,6 +74,7 @@ impl ApacheUploadBody {
             &self.name,
             Some(&self.filename),
             "application/octet-stream",
+            preserve_names,
         )?;
         let mut suffix = Vec::from(&b"\r\n"[..]);
         for (name, value) in self.fields.iter() {
@@ -80,6 +84,7 @@ impl ApacheUploadBody {
                 name,
                 None,
                 "text/plain; charset=UTF-8",
+                preserve_names,
             )?;
             suffix.extend_from_slice(value.as_bytes());
             suffix.extend_from_slice(b"\r\n");
@@ -141,8 +146,8 @@ mod tests {
         let upload =
             ApacheUploadBody::from_file("media", "example.bin", file, Default::default()).unwrap();
         assert!(upload.is_file_backed());
-        let (length, a) = upload.clone().into_segments("abc").await.unwrap();
-        let (_, b) = upload.clone().into_segments("abc").await.unwrap();
+        let (length, a) = upload.clone().into_segments("abc", false).await.unwrap();
+        let (_, b) = upload.clone().into_segments("abc", false).await.unwrap();
         futures_util::pin_mut!(a, b);
         let header = a.next().await.unwrap().unwrap();
         assert_eq!(b.next().await.unwrap().unwrap(), header);
@@ -158,7 +163,7 @@ mod tests {
         writer.set_len(0).unwrap();
         assert!(b.next().await.unwrap().is_err());
         assert!(b.next().await.is_none());
-        assert!(upload.into_segments("abc").await.is_err());
+        assert!(upload.into_segments("abc", false).await.is_err());
     }
 
     #[tokio::test]
@@ -171,7 +176,7 @@ mod tests {
         let upload = ApacheUploadBody::from(CommonUploadParam::new("media", data));
         assert!(!upload.is_file_backed());
         for boundary in ["first", "second"] {
-            let (length, chunks) = upload.clone().into_segments(boundary).await.unwrap();
+            let (length, chunks) = upload.clone().into_segments(boundary, false).await.unwrap();
             futures_util::pin_mut!(chunks);
             let prefix = chunks.next().await.unwrap().unwrap();
             let mut offset = 0;
@@ -186,6 +191,40 @@ mod tests {
             assert_eq!(length, (prefix.len() + size + suffix.len()) as u64);
             assert!(chunks.next().await.is_none());
         }
+    }
+
+    #[tokio::test]
+    async fn default_names_are_distinct_and_cannot_inject_part_headers() {
+        let mut fields = std::collections::HashMap::new();
+        fields.insert("描述".into(), "one".into());
+        fields.insert("标题".into(), "two".into());
+        fields.insert("a\"\r\nX-Injected: yes".into(), "".into());
+        let body = ApacheUploadBody::from(CommonUploadParam::with_form_fields(
+            "媒体",
+            CommonUploadData::new(Some("a\r\nb.bin".into()), vec![]),
+            fields,
+        ));
+        let (length, chunks) = body.into_segments("probe", true).await.unwrap();
+        futures_util::pin_mut!(chunks);
+        let mut entity = Vec::new();
+        while let Some(chunk) = chunks.next().await {
+            entity.extend_from_slice(&chunk.unwrap());
+        }
+        assert_eq!(length, entity.len() as u64);
+        let text = String::from_utf8(entity).unwrap();
+        for encoded in [
+            "%E5%AA%92%E4%BD%93",
+            "%E6%8F%8F%E8%BF%B0",
+            "%E6%A0%87%E9%A2%98",
+            "a%22%0D%0AX-Injected%3A%20yes",
+        ] {
+            assert!(
+                text.contains(&format!("name*=utf-8''{encoded}\r\n"))
+                    || text.contains(&format!("name*=utf-8''{encoded}; filename="))
+            );
+        }
+        assert!(text.contains("filename=\"a%0D%0Ab.bin\""));
+        assert!(!text.contains("\r\nX-Injected:"));
     }
 
     #[tokio::test]
@@ -214,7 +253,7 @@ mod tests {
                 .into(),
             };
             let (length, segments) = body
-                .into_segments(input["boundary"].as_str().unwrap())
+                .into_segments(input["boundary"].as_str().unwrap(), false)
                 .await
                 .unwrap();
             futures_util::pin_mut!(segments);
