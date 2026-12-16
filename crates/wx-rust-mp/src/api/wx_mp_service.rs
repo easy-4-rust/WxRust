@@ -39,6 +39,12 @@ pub trait WxMpService: Send + Sync {
     /// HTTP 客户端。
     fn http_client(&self) -> &reqwest::Client;
 
+    /// 返回按注册顺序执行的公众号管线请求拦截器，默认不修改请求。
+    /// 对应 Java: DefaultHttpComponentsClientBuilder#getRequestInterceptors。
+    fn http_request_interceptors(&self) -> Vec<wx_rust_common::http::HttpRequestInterceptor> {
+        Vec::new()
+    }
+
     // ---- 子服务（未实现子域返回 None，随批次补齐） ----
 
     /// 菜单服务。

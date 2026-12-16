@@ -187,3 +187,21 @@ The opt-in HC5 upload executor MUST check the final HTTP status before decoding 
 #### Scenario: JSON 执行器收到 XML
 - **WHEN** GET 收到 XML 或文本 POST 收到带前导空白或声明的 XML
 - **THEN** 按语法错误处理且不回显正文，保留文本 POST 精确以 <xml> 开头时的原有分支
+
+### Requirement: Shared-input wire replay
+A separate loopback probe MUST preserve the original independent-random comparison. It MUST capture an actual WxJava upload first and pass only its random multipart UUID as additional input to Rust. Both clients MUST independently construct the target, ordered headers and entity from the same fixture and neutral client profile. No captured bytes may be rewritten. The ordinary upload path MUST retain fresh random boundaries.
+
+#### Scenario: Raw upload with shared entropy
+- **WHEN** the pinned SDK and experimental Rust executor upload media, single-field, Unicode and multi-field data to the same listener
+- **THEN** compare complete HTTP/1.1 requests byte for byte including request line, raw headers, lengths and entities. Reject extra calls, missing requests and malformed boundaries. Report scoped replay separately from default wire and live verification.
+
+### Requirement: Signed compressed responses
+MiniApp and MP MUST support signing outgoing pipeline requests through injected interceptors and decoding gzip via an explicitly configured client.
+
+#### Scenario: Independent signing and automatic decompression
+- **WHEN** Java and Rust services send signed requests for both modules to a server returning chunked gzip
+- **THEN** verify the signature against the raw target independently and require both services to return the original uncompressed JSON
+
+#### Scenario: Signed MP query order
+- **WHEN** a GET supplies a non-empty query string
+- **THEN** append it after access_token on initial send and refresh, preserving existing URL parameters and rejecting a second access_token before fetching credentials

@@ -71,6 +71,7 @@ struct SubServices {
 /// 公众号服务实现（reqwest HTTP 后端）。
 pub struct WxMpServiceImpl {
     client: reqwest::Client,
+    interceptors: Vec<wx_rust_common::http::HttpRequestInterceptor>,
     config_storages: Mutex<HashMap<String, Arc<dyn WxMpConfigStorage>>>,
     default_appid: String,
     sub_services: OnceLock<SubServices>,
@@ -82,11 +83,23 @@ impl WxMpServiceImpl {
     /// # 参数
     /// - `config`：初始公众号配置
     pub fn new_arc(config: Arc<dyn WxMpConfigStorage>) -> Arc<Self> {
+        Self::new_arc_with_http_client_and_interceptors(config, reqwest::Client::new(), Vec::new())
+    }
+
+    /// 用指定配置、客户端与有序拦截器创建公众号服务，返回共享实例。
+    /// 拦截器用于统一 GET/POST 管线，每次重放都会重新执行。仅对可信域名添加敏感签名。
+    /// 对应 Java: WxMpServiceHttpComponentsImpl#initHttp。
+    pub fn new_arc_with_http_client_and_interceptors(
+        config: Arc<dyn WxMpConfigStorage>,
+        client: reqwest::Client,
+        interceptors: Vec<wx_rust_common::http::HttpRequestInterceptor>,
+    ) -> Arc<Self> {
         let appid = config.app_id().to_string();
         let mut storages = HashMap::new();
         storages.insert(appid.clone(), config);
         let arc = Arc::new(Self {
-            client: reqwest::Client::new(),
+            client,
+            interceptors,
             config_storages: Mutex::new(storages),
             default_appid: appid,
             sub_services: OnceLock::new(),
@@ -191,6 +204,10 @@ impl WxMpService for WxMpServiceImpl {
             .cloned()
             .or_else(|| map.get(&self.default_appid).cloned())
             .unwrap_or_else(|| map.values().next().unwrap().clone())
+    }
+
+    fn http_request_interceptors(&self) -> Vec<wx_rust_common::http::HttpRequestInterceptor> {
+        self.interceptors.clone()
     }
 
     fn http_client(&self) -> &reqwest::Client {

@@ -173,11 +173,25 @@ impl MediaUploadRequestExecutor {
         data: super::ApacheUploadBody,
         wx_type: WxType,
     ) -> Result<String, WxErrorException> {
+        // 默认每次重放都生成全新 UUID，绝不复用回环样本。
+        self.upload_with_apache_boundary(uri, data, wx_type, uuid::Uuid::new_v4())
+            .await
+    }
+
+    /// 按指定的 UUID 生成 HC5 边界，发送至 uri，按 wx_type 解析响应或返回传输错误。
+    /// 对应 Java: MultipartEntityBuilder#setBoundary。用于重现已知请求，调用方需确保边界不与 data 冲突。
+    /// 普通上传使用 upload_prepared_apache_multipart_experimental 自动生成随机值。
+    pub async fn upload_with_apache_boundary(
+        &self,
+        uri: &str,
+        data: super::ApacheUploadBody,
+        wx_type: WxType,
+        id: uuid::Uuid,
+    ) -> Result<String, WxErrorException> {
         use super::apache_multipart_serializer::outer_content_type;
         use crate::error::WxRuntimeError;
 
-        // 每次重放都生成新边界并重新执行拦截器，文件段共享底层存储。
-        let boundary = format!("httpclient_boundary_{}", uuid::Uuid::new_v4());
+        let boundary = format!("httpclient_boundary_{id}");
         let (length, segments) = data
             .into_segments(&boundary)
             .await

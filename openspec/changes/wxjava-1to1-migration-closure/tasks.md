@@ -1,5 +1,7 @@
 # Tasks
 
+2026-12-16 [共享随机输入的逐字节复测](../../../docs/verification/wire-replay-2026-12-16.md)。以下四项仅对明确列出的离线测试条件验收，历史独立随机结果保留。
+
 2026-12-16 [离线验收、分母与边界](../../../docs/verification/migration-closure-2026-12-16.md)。勾选代表所述契约有验证证据，ADAPTED、UNSUPPORTED、候选映射不计入方法级 VERIFIED。
 
 ## WP-01 完整迁移分母
@@ -33,12 +35,12 @@
   - [x] 2026-11-13 第二轮真实 HTTP 差分：GET Query 顺序（含 40001 刷新重放）、HTTP 503、HTTP 200 空 Body；修复后四场景 4/4 等价（2 个严格 JSON+轨迹，2 个错误类别+轨迹）。详见 `docs/verification/wp03-common-http-get-status-2026-11-13.md`。
   - [x] 2026-11-13 第三轮真实 HTTP 差分：Client 级 default Headers（Java requestInterceptors / Rust 注入 reqwest::Client）、SimplePost XML 原文返回、SimplePost 空 Body -99；三项新增场景 RED 3/3 → GREEN 后总计 7/7 EQUIVALENT。详见 `docs/verification/wp03-common-http-client-xml-2026-11-13.md`。
   - [x] 2026-11-14~15 执行动态 Request Interceptor 真实 Loopback：Java/Rust 分别向 Token GET 注入 `token-hook-v1`，API GET 注入 `api-hook-v1`；RED 1 DIFFERENT → GREEN 1 EQUIVALENT。
-  - [ ] Multipart 两类原始请求严格比较仍 DIFFERENT（Apache/Reqwest 随机 boundary，Common Upload 还有字段 Header 大小写差异）；独立 MIME 解析确认字段序列、文件名、Content-Type、文件字节及额外文本字段 SHA256 一致。Binary 下载字节一致，但 文件契约的后续适配见 P0-11、P0-16。详见 `docs/verification/wp03-dynamic-interceptor-multipart-binary-2026-11-15.md`。
+  - [x] Multipart 两类请求在共享 UUID 和中性客户端配置下完成逐字节比较。独立随机边界的历史严格结果仍为 DIFFERENT，见 docs/verification/wp03-dynamic-interceptor-multipart-binary-2026-11-15.md。
   - [x] Pay 订单查询序列化与 CP 存档 JSON 使用 Java 固定样本；Native 拉取、媒体验收明确返回未支持，解密按 ADAPTED 记录。
 - [x] T018 实现语义比较器，覆盖 JSON/XML、缺省值、错误和请求副作用。
   - [x] JSON/XML、缺失/null/空串、异常类别与基础设施边界的比较器/Runner 自测 21 项通过。
   - [x] 真实 HTTP 轨迹比较覆盖 Method、Raw Target、Content-Type、Client default Headers、Body、响应 Status/Content-Type/Body、顺序及 Token/API 次数；POST/GET/503/GET 空/Headers/XML POST/POST 空共 7 场景，RED→GREEN。错误场景按显式错误类别、双方均提供时的 error_code、完整轨迹比较，原始异常类名/消息保留。
-  - [ ] 动态 Interceptor、单次覆盖、重放、3xx、Token 非 2xx、XML 已做回环；103、签名覆盖和 gzip 分块字节已做 Rust 传输测试。多业务模块签名和自动解压的双运行时对照、Multipart 原始字节仍未通过完整验收。
+  - [x] 动态 Interceptor、单次覆盖、重放、3xx、Token 非 2xx、XML 的既有回环与 103 传输测试保留。MP、MiniApp 双运行时签名和分块 gzip 自动解压均通过，Multipart 逐字节结果见 P0-17。
 - [x] T019 首批至第五轮失败/通过 fixture、源/执行结果 SHA 与复现命令已固化。Common Error 仍保留 3 项旧 API 差异（差分退出码 1）；独立 HTTP Runner 的 7 个 POST/GET/503/空响应/Headers/XML 场景修复后 7/7 等价。见 `docs/verification/wp03-common-error-2026-11-12.md`、`docs/verification/wp03-common-http-2026-11-13.md`、`docs/verification/wp03-common-http-get-status-2026-11-13.md`、`docs/verification/wp03-common-http-client-xml-2026-11-13.md`。
 
 ## WP-04 P0 模块行为收口
@@ -56,7 +58,7 @@
   - [x] P0-08：对齐 SimplePostRequestExecutor 的精确 XML 快速路径与空 Body 行为；Text POST Body 以 `<xml>` 开头时原文返回，空响应返回 -99 /「无响应内容」。GET 空 Body 继续为 Runtime failure。
   - [x] P0-07~08 三个新增真实 HTTP 场景 RED 3/3、GREEN 后七场景 7/7 等价；最终完整验证与覆盖率见 `docs/verification/wp03-common-http-client-xml-2026-11-13.md`。
   - [x] P0-09 单条动态 HTTP Request Interceptor Token/API 双路径 RED→GREEN，1/1 严格轨迹一致；不扩展宣称为所有拦截器语义完成。
-  - [ ] P0-10 Multipart Media/CommonUpload：语义字段与文件字节已独立复核一致，Raw Wire 仍 DIFFERENT，保留原始 boundary 与 Header；不将场景提前标为 VERIFIED。
+  - [x] P0-10 Multipart Media/CommonUpload：真实 Java 媒体上传和通用上传与 Rust 实验执行器在同一随机输入下逐字节一致，含中文和多字段。原始头、边界和正文已留存，不提升方法级 VERIFIED。
   - [x] P0-11 Binary 文件接口按 ADAPTED 验收。成功、缺少 Content-Disposition、503 三项文件语义与错误类别一致。P0-13 已补旧 trait 实现兼容测试，P0-14 补托管下载。随机文件名和清理时点仍不同。见 docs/verification/wp03-media-file-compat-2026-11-15.md。
   - [x] 2026-11-15 修复 `WxMediaUploadResult` nullable/蛇形或驼峰字段映射引起的 MiniApp/CP 调用和测试编译错误：`cargo check --workspace --all-targets --offline --locked` 通过；40 项 Python Harness 与 18 项受影响定向 Rust 测试通过。完整 Workspace 首轮因 E 盘空间不足失败，但 D 盘独立 Target 的全量回归已实际执行并通过 `5025 passed / 0 failed / 1 ignored`（215 组，日志位于 `D:\\WxRust-Phase1-validation-20261115\\workspace-tests.log`），严格 Clippy `--all-targets --all-features -- -D warnings` 也已实际通过；最后整理示例类型别名后再次全量回归仍为 `5025 passed / 0 failed / 1 ignored`，具体 SHA256/日志见 `docs/verification/wp03-dynamic-interceptor-multipart-binary-2026-11-15.md`。
   - [x] 并发刷新、取消、超时和共享配置双服务单次取 Token 已回归；Java/Rust 40001 重放轨迹与次数对照通过，原始头差异另列。跨进程 Redis 去重另由 CI 测试。
@@ -67,7 +69,7 @@
   - [x] P0-15 下载文件名跨平台安全：路径前缀剥离、Windows 非法字符/控制字符替换、设备名保护、尾随点/空格处理、长度限制；Unix 临时目录/文件权限请求 0700/0600（本轮 Windows 未运行 Unix 权限验证）。
   - [x] 2026-11-15 最终回归：fmt check 通过；Workspace 5040 passed / 0 failed / 1 ignored（215 result groups）；Workspace check 与 MiniApp strict Clippy 均通过。证据见 docs/verification/wp03-media-owned-lifecycle-2026-11-15.md。
   - [x] P0-16 Java deleteOnExit 与 Rust Drop 清理时点仍为 ADAPTED；PathBuf 便利接口仍需调用方清理，Windows 外部句柄打开时 Drop 删除可能失败。
-  - [ ] P0-17 Multipart Media/CommonUpload 原始 Wire boundary/Header 字节差异仍未解决；语义一致不等于 Raw Wire 一致。
+  - [x] P0-17 Multipart Media/CommonUpload：新增显式 HC5 边界 UUID 入口及两轮原始 Wire 验收，8 对上传请求完全一致。独立随机默认路径仍 DIFFERENT，Java 文件流重放仍 ADAPTED。
     - [x] 2026-11-17 深入核对 Apache HttpClient 5.5.2 / Reqwest 0.13.5 Boundary 生成、原始 HTTP Header block、Part Header、CRLF、Unicode 参数与多字段顺序；新增原始 TCP Header capture 和分层比较器。四场景 Raw Wire 4/4 DIFFERENT；MIME 3/4 EQUAL；业务行为 UNVERIFIED。比较器不使用 boundary substitution 作为通过条件。详见 `docs/verification/wp03-multipart-raw-wire-2026-11-17.md`。
     - [x] 2026-11-18 建立 Apache HC5 deterministic serializer Oracle 与 Rust serializer；Java Oracle 重放 10/10 golden 记录，Rust 固定 boundary entity bytes 10/10 EXACT；真实 CommonUploadParam 映射命中多字段 golden；新增非默认 `apache-multipart-experimental` feature 和 opt-in 上传方法，Loopback 验证 UUID boundary 形态、body、Content-Length、interceptor 与成功响应。默认 Common crate 315 passed，feature-enabled Common crate 316 passed，Python Harness 57 passed；Workspace check / all-feature strict Clippy / fmt / diff check 通过。默认 upload 未切换；真实 Raw Wire 仍 4/4 DIFFERENT，业务行为 UNVERIFIED；大文件流式与外层 Header block 仍待验证。详见 `docs/verification/wp03-multipart-serializer-prototype-2026-11-18.md`。P0-17 仍未完成。
     - [x] 2026-12-14 P0-17 实验上传双运行时差分：显式选择执行器，核实默认路径隔离、四组上传、错误响应及原始请求分层证据。详见 docs/verification/wp03-multipart-dual-runtime-2026-12-14.md。

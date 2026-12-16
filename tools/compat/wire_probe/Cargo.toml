@@ -1,0 +1,23 @@
+[package]
+name = "wxrust-wire-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 隔离 gzip 特性，避免 Cargo 特性合并改变工作区的默认 HTTP 行为。
+[workspace]
+
+[dependencies]
+wx-rust-common = { path = "../../../crates/wx-rust-common", features = ["apache-multipart-experimental"] }
+wx-rust-mp = { path = "../../../crates/wx-rust-mp" }
+wx-rust-miniapp = { path = "../../../crates/wx-rust-miniapp" }
+reqwest = { version = "0.13.4", default-features = false, features = ["gzip"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
+hex = "0.4"
+hmac = "0.13"
+sha2 = "0.11"
+
+[[bin]]
+name = "wire_probe"
+path = "main.rs"

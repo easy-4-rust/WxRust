@@ -22,7 +22,7 @@ use std::sync::Arc;
 use wx_rust_common::enums::WxType;
 use wx_rust_common::error::WxErrorException;
 use wx_rust_common::http::{ReqwestTransport, TransportBody};
-use wx_rust_common::pipeline::{PipelineContext, execute_pipeline_with_refresh};
+use wx_rust_common::pipeline::{PipelineContext, execute_pipeline_with_refresh_and_query};
 use wx_rust_common::util::http::RequestExecutor;
 
 use crate::api::WxMpService;
@@ -104,14 +104,8 @@ where
 /// GET 门面经统一管线的执行入口（供 `WxMpService::get` 委托，对应 Java
 /// `get(url, queryParam)` + `SimpleGetRequestExecutor`）。
 ///
-/// 与原「`SimpleGetRequestExecutor` + `execute_with_retry`」路径等价：
-/// - 原执行器的 query 拼接语义内联于此（data 非空时按 uri 是否已含
-///   `?` 以 `&`/`?` 追加；data 为空不追加）；
-/// - -1 系统繁忙指数退避重试语义共用 [`retry_loop`]。
-///
-/// 已知字节级差异（参数集合不变、HTTP 语义等价）：query 与 access_token
-/// 的追加顺序由原「token 在前、query 在后」变为「query 在前、token 由
-/// 管线追加在后」（管线在组装 URL 时注入 token，无法在其后再追加参数）。
+/// 按 Java 顺序在 access_token 后追加非空查询串。首次发送与刷新重放共用此顺序，
+/// 确保请求拦截器使用最终 URL 签名。系统繁忙重试复用 retry_loop。
 pub async fn execute_get_via_pipeline<S>(
     svc: &S,
     uri: &str,
@@ -123,16 +117,9 @@ where
     let config = svc.wx_mp_config_storage();
     let max_retry_times = config.max_retry_times();
     let retry_sleep_millis = config.retry_sleep_millis();
-    // SimpleGetRequestExecutor::execute 的 query 拼接（原样内联）
-    let uri_with_query = if query_param.is_empty() {
-        uri.to_string()
-    } else if uri.contains('?') {
-        format!("{uri}&{query_param}")
-    } else {
-        format!("{uri}?{query_param}")
-    };
+    let query = (!query_param.is_empty()).then_some(query_param);
     retry_loop(max_retry_times, retry_sleep_millis, || {
-        execute_via_pipeline(svc, &uri_with_query, TransportBody::None)
+        execute_via_pipeline(svc, uri, TransportBody::None, query)
     })
     .await
 }
@@ -155,7 +142,7 @@ where
     let max_retry_times = config.max_retry_times();
     let retry_sleep_millis = config.retry_sleep_millis();
     retry_loop(max_retry_times, retry_sleep_millis, || {
-        execute_via_pipeline(svc, uri, TransportBody::Text(post_data.to_string()))
+        execute_via_pipeline(svc, uri, TransportBody::Text(post_data.to_string()), None)
     })
     .await
 }
@@ -177,10 +164,17 @@ async fn execute_via_pipeline<'a, S>(
     svc: &'a S,
     uri: &str,
     body: TransportBody,
+    query_param: Option<&str>,
 ) -> Result<String, WxErrorException>
 where
     S: WxMpService + ?Sized,
 {
+    if query_param.is_some_and(|q| q.contains("access_token=")) {
+        return Err(WxErrorException::from_code(
+            -99,
+            "uri参数中不允许有access_token",
+        ));
+    }
     if uri.contains("access_token=") {
         return Err(WxErrorException::from_code(
             -99,
@@ -193,7 +187,10 @@ where
 
     // 复用服务层 reqwest::Client（Client 内部 Arc 句柄，克隆廉价——与原
     // get/post 每次调用构造 SimpleGet/SimplePost 执行器同级的开销方式）
-    let transport = ReqwestTransport::new(svc.http_client().clone());
+    let transport = ReqwestTransport::new_with_interceptors(
+        svc.http_client().clone(),
+        svc.http_request_interceptors(),
+    );
 
     // token 失效回调：原样承接 execute_internal 的「加锁比对→置过期」块
     //（返回类型即管线签名中的 `futures_util::future::BoxFuture<'static, ()>`
@@ -218,7 +215,7 @@ where
         Box::pin(async { svc.get_access_token().await })
     };
 
-    execute_pipeline_with_refresh(
+    execute_pipeline_with_refresh_and_query(
         PipelineContext {
             transport: &transport,
             access_token,
@@ -234,6 +231,7 @@ where
         |resp| Ok(String::from_utf8_lossy(&resp.body).into_owned()),
         Some(&on_token_invalid),
         Some(&refresh_access_token),
+        query_param,
     )
     .await
 }
