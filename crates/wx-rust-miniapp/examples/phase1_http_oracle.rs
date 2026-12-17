@@ -406,7 +406,14 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                 }
                 Ok(())
             }));
-            WxMaServiceImpl::new_arc_with_interceptors(Arc::new(config), interceptors)
+            let mut spellings = Vec::new();
+            if let Some(name) = input["dynamic_headers"]["name"].as_str() {
+                spellings.push(name.to_owned());
+            }
+            if let Some(headers) = input["default_headers"].as_object() {
+                spellings.extend(headers.keys().cloned());
+            }
+            WxMaServiceImpl::new_arc_with_upload_header_names(Arc::new(config), interceptors, spellings)?
         } else {
             let client = reqwest::Client::builder().default_headers(default_headers).build()?;
             WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
@@ -694,7 +701,7 @@ mod tests {
         use tokio::io::AsyncWriteExt;
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let service = WxMaServiceImpl::new_arc_with_interceptors(
+        let service = WxMaServiceImpl::new_arc_with_upload_header_names(
             Arc::new(WxMaDefaultConfig::new("app", "secret")),
             vec![Arc::new(move |request| {
                 request.url_mut().set_port(Some(addr.port())).unwrap();
@@ -705,7 +712,9 @@ mod tests {
                 headers.insert("accept", HeaderValue::from_static("application/json"));
                 Ok(())
             })],
-        );
+            vec!["X-HOoK".into(), "X-HooK".into(), "X-Unused".into()],
+        )
+        .unwrap();
         service
             .wx_ma_config()
             .update_access_token("fixture-token", 7200);
@@ -728,8 +737,8 @@ mod tests {
                 [
                     ("Accept-Encoding", "gzip, x-gzip, deflate"),
                     ("User-Agent", "WxCompat/1"),
-                    ("X-Hook", "first"),
-                    ("X-Hook", "second"),
+                    ("X-HOoK", "first"),
+                    ("X-HooK", "second"),
                     ("Accept", "application/json"),
                     ("Host", addr.to_string().as_str()),
                     (

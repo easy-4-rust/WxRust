@@ -184,8 +184,13 @@ impl MediaUploadRequestExecutor {
     }
 
     /// 返回小程序 SDK 默认上传执行器，复用请求构建和拦截器，改由 Hyper 发送。
-    pub fn with_sdk_hyper(mut self) -> Self {
-        self.hyper = Some(Arc::new(HyperUploadClient::new()));
+    pub fn with_sdk_hyper(self) -> Self {
+        self.with_sdk_hyper_headers(Arc::default())
+    }
+
+    /// 使用指定自定义头拼写构建 Hyper 上传执行器，保留原拦截器和响应处理。
+    pub fn with_sdk_hyper_headers(mut self, names: Arc<super::UploadHeaderNames>) -> Self {
+        self.hyper = Some(Arc::new(HyperUploadClient::new(names)));
         self
     }
 

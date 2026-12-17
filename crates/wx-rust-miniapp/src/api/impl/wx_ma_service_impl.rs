@@ -49,7 +49,7 @@ use crate::config::WxMaConfig;
 use crate::util::wx_ma_config_holder;
 use wx_rust_common::http::HttpRequestInterceptor;
 use wx_rust_common::service::{WxImgProcService, WxOcrService};
-use wx_rust_common::util::http::MediaUploadRequestExecutor;
+use wx_rust_common::util::http::{MediaUploadRequestExecutor, UploadHeaderNames};
 
 /// 子服务集合（对应 Java WxMaService 各 `getXxxService()` 返回的子服务字段）。
 struct SubServices {
@@ -117,6 +117,7 @@ pub struct WxMaServiceImpl {
     client: reqwest::Client,
     upload_client: Option<OnceLock<reqwest::Client>>,
     sdk_upload: OnceLock<MediaUploadRequestExecutor>,
+    upload_header_names: Arc<UploadHeaderNames>,
     request_interceptors: Vec<HttpRequestInterceptor>,
     config_storages: Mutex<HashMap<String, Arc<dyn WxMaConfig>>>,
     default_appid: String,
@@ -142,7 +143,25 @@ impl WxMaServiceImpl {
             reqwest::Client::new(),
             Some(OnceLock::new()),
             request_interceptors,
+            Arc::default(),
         )
+    }
+
+    /// 使用 SDK 默认客户端和拦截器构建服务。header_names 为转换成 HeaderName 前的原始名称。
+    /// 只影响默认上传中实际存在的自定义头，重复值依注册顺序匹配。非法名称返回错误。
+    pub fn new_arc_with_upload_header_names(
+        config: Arc<dyn WxMaConfig>,
+        request_interceptors: Vec<HttpRequestInterceptor>,
+        header_names: Vec<String>,
+    ) -> Result<Arc<Self>, wx_rust_common::error::WxErrorException> {
+        let names = UploadHeaderNames::new(header_names)?;
+        Ok(Self::build(
+            config,
+            reqwest::Client::new(),
+            Some(OnceLock::new()),
+            request_interceptors,
+            Arc::new(names),
+        ))
     }
 
     /// 使用调用方配置的 HTTP Client 构建服务（支持 default headers、代理、超时与连接池）。
@@ -163,7 +182,7 @@ impl WxMaServiceImpl {
         request_interceptors: Vec<HttpRequestInterceptor>,
     ) -> Arc<Self> {
         // 外部客户端的代理、证书、默认头与连接池都必须复用。
-        Self::build(config, client, None, request_interceptors)
+        Self::build(config, client, None, request_interceptors, Arc::default())
     }
 
     fn build(
@@ -171,6 +190,7 @@ impl WxMaServiceImpl {
         client: reqwest::Client,
         upload_client: Option<OnceLock<reqwest::Client>>,
         request_interceptors: Vec<HttpRequestInterceptor>,
+        upload_header_names: Arc<UploadHeaderNames>,
     ) -> Arc<Self> {
         let appid = config.app_id().to_string();
         let mut storages = HashMap::new();
@@ -179,6 +199,7 @@ impl WxMaServiceImpl {
             client,
             upload_client,
             sdk_upload: OnceLock::new(),
+            upload_header_names,
             request_interceptors,
             config_storages: Mutex::new(storages),
             default_appid: appid,
@@ -358,7 +379,7 @@ impl WxMaService for WxMaServiceImpl {
                     self.http_request_interceptors(),
                 );
                 if self.upload_client.is_some() {
-                    executor.with_sdk_hyper()
+                    executor.with_sdk_hyper_headers(self.upload_header_names.clone())
                 } else {
                     executor
                 }

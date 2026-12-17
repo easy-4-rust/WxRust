@@ -99,6 +99,8 @@
 
 - [x] T031 SDK 自建小程序默认上传使用 Hyper，核验默认无 Accept、显式头和注入客户端隔离。见[Hyper 上传验收](../../../docs/verification/multipart-hyper-2026-12-17/README.md)。
 
+- [x] T032 小程序默认上传保留登记的自定义头拼写，验证首发、重复值、代理路径和刷新重放的原始报文。见[自定义头验收](../../../docs/verification/multipart-case-2026-12-17/README.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

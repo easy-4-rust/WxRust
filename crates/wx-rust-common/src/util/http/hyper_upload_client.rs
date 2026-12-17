@@ -1,3 +1,4 @@
+use super::UploadHeaderNames;
 use crate::error::WxErrorException;
 use hyper::{Request, Response, body::Incoming};
 use hyper_rustls::HttpsConnector;
@@ -17,10 +18,11 @@ pub(super) struct HyperUploadClient {
     connector: HttpsConnector<HttpConnector>,
     tls: Arc<rustls::ClientConfig>,
     proxies: Matcher,
+    header_names: Arc<UploadHeaderNames>,
 }
 
 impl HyperUploadClient {
-    pub(super) fn new() -> Result<Self, &'static str> {
+    pub(super) fn new(header_names: Arc<UploadHeaderNames>) -> Result<Self, &'static str> {
         // 与 Reqwest 的 rustls 后端使用同一证书验证策略和进程加密提供方。
         let provider = rustls::crypto::CryptoProvider::get_default()
             .cloned()
@@ -41,6 +43,7 @@ impl HyperUploadClient {
             connector,
             tls,
             proxies: Matcher::from_system(),
+            header_names,
         })
     }
 
@@ -59,7 +62,8 @@ impl HyperUploadClient {
     ) -> Result<reqwest::Response, WxErrorException> {
         // URL 片段仅供客户端使用。沿用已校验的头和流式 Body，绕开 Reqwest 的默认头合并。
         request.url_mut().set_fragment(None);
-        let request: Request<reqwest::Body> = request.try_into()?;
+        let mut request: Request<reqwest::Body> = request.try_into()?;
+        self.header_names.apply(&mut request).await?;
         let response = match self.proxies.intercept(request.uri()) {
             Some(proxy) => self.via_proxy(request, proxy).await?,
             None => self
@@ -122,7 +126,10 @@ mod tests {
     async fn proxy_uses_absolute_uri_or_connect_without_implicit_accept() {
         for secure in [false, true] {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let mut client = HyperUploadClient::new().unwrap();
+            let mut client = HyperUploadClient::new(std::sync::Arc::new(
+                super::UploadHeaderNames::new(vec!["X-API-Id".into()]).unwrap(),
+            ))
+            .unwrap();
             let proxy = format!("http://{}", listener.local_addr().unwrap());
             client.proxies = Matcher::builder().all(proxy.as_str()).build();
             let url = if secure {
@@ -133,6 +140,7 @@ mod tests {
             let request = reqwest::Client::new()
                 .post(url)
                 .header("host", "upload.invalid")
+                .header("x-api-id", "proxy-test")
                 .body("sample")
                 .build()
                 .unwrap();
@@ -150,6 +158,7 @@ mod tests {
                         .await
                         .unwrap();
                 } else {
+                    assert!(head.contains("\r\nX-API-Id: proxy-test\r\n"));
                     assert!(head.starts_with("POST http://upload.invalid/file HTTP/1.1"));
                     stream
                         .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")

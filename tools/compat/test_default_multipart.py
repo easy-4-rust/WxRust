@@ -14,7 +14,10 @@ class DefaultMultipartTests(unittest.TestCase):
     def test_hyper_upload_headers_and_retries(self):
         self.check_sdk_headers("multipart-hyper-2026-12-17", automatic_accept=False)
 
-    def check_sdk_headers(self, directory, automatic_accept):
+    def test_hyper_custom_header_spelling_and_retries(self):
+        self.check_sdk_headers("multipart-case-2026-12-17", automatic_accept=False, exact_names=True)
+
+    def check_sdk_headers(self, directory, automatic_accept, exact_names=False):
         root = Path(__file__).resolve().parents[2] / "docs/verification"
         folder = root / directory
         for profile, path, count in (
@@ -54,7 +57,11 @@ class DefaultMultipartTests(unittest.TestCase):
                     for req in result.get("value", result)["request_trace"]:
                         if req["method"] == "POST":
                             head = bytes.fromhex(req["raw_header_block_hex"]).decode("ascii")
-                            names = [line.split(":", 1)[0].lower() for line in head.split("\r\n")[1:] if line]
+                            original = [line.split(":", 1)[0] for line in head.split("\r\n")[1:] if line]
+                            if exact_names:
+                                self.assertTrue(first["raw_header_name_sequence_equal"])
+                                self.assertEqual(original, first["java_raw_http_header_names"])
+                            names = [name.lower() for name in original]
                             self.assertEqual(names, expected)
                             if profile == "explicit":
                                 self.assertIn("Accept: application/json", head.splitlines())
