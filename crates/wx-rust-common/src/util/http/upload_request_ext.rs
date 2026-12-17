@@ -1,7 +1,7 @@
 //! 对应 Java HttpRequest#setHeader / addHeader 的字符串头名写入。
 use crate::error::WxErrorException;
 use crate::http::HttpRequestInterceptor;
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use http::header::{HeaderMap, HeaderName, HeaderValue};
 use std::cell::RefCell;
 
 tokio::task_local! {
@@ -98,11 +98,26 @@ fn title_case(key: &HeaderName) -> String {
         .collect()
 }
 
+// 独立下游未采用根工作区补丁时，继续使用扩展方法记录的拼写。
+// 使用补丁时 Rust 优先调用 HeaderMap 的同名固有方法。
+#[allow(dead_code)]
+trait NativeCapture {
+    fn wxrust_begin_capture(&mut self) {}
+    fn wxrust_take_capture(
+        &mut self,
+    ) -> Option<std::collections::HashMap<HeaderName, Vec<String>>> {
+        None
+    }
+}
+
+impl NativeCapture for HeaderMap {}
+
 pub(super) fn capture(
     request: &mut reqwest::Request,
     interceptors: &[HttpRequestInterceptor],
 ) -> Result<HeaderMap<String>, WxErrorException> {
-    SPELLINGS.sync_scope(
+    request.headers_mut().wxrust_begin_capture();
+    let result = SPELLINGS.sync_scope(
         (
             std::ptr::from_ref(request).addr(),
             RefCell::new(HeaderMap::default()),
@@ -111,9 +126,23 @@ pub(super) fn capture(
             for interceptor in interceptors {
                 interceptor(request)?;
             }
-            Ok(SPELLINGS.with(|(_, state)| state.take()))
+            Ok::<_, WxErrorException>(SPELLINGS.with(|(_, state)| state.take()))
         },
-    )
+    );
+    // 即使拦截器失败，也要释放当前请求的收集状态。
+    let native = request.headers_mut().wxrust_take_capture();
+    let mut names = result?;
+    if let Some(native) = native {
+        for (key, values) in native {
+            names.remove(&key);
+            for value in values {
+                names
+                    .try_append(key.clone(), value)
+                    .map_err(|_| WxErrorException::Http("too many upload headers".into()))?;
+            }
+        }
+    }
+    Ok(names)
 }
 
 #[cfg(test)]
@@ -121,6 +150,48 @@ mod tests {
     use super::{UploadRequestExt, capture};
     use reqwest::header::HeaderValue;
     use std::sync::Arc;
+
+    #[test]
+    fn native_entry_and_extend_keep_only_final_spellings() {
+        use reqwest::header::{Entry, HeaderMap, HeaderName};
+        let mut req = reqwest::Client::new()
+            .post("http://localhost")
+            .build()
+            .unwrap();
+        let names = capture(
+            &mut req,
+            &[Arc::new(|request| {
+                let headers = request.headers_mut();
+                let value = HeaderValue::from_static("v");
+                headers.insert("X-Orig", value.clone());
+                let mut extra = HeaderMap::new();
+                let name = HeaderName::from_bytes(b"x-ORIG").unwrap();
+                assert_eq!(name.as_str(), "x-orig");
+                extra.insert(name, value.clone());
+                headers.extend(extra);
+                headers.entry("x-orig").or_insert(value.clone());
+                if let Entry::Occupied(mut entry) = headers.try_entry("X-oRIG").unwrap() {
+                    entry.append(value.clone());
+                }
+                headers.insert("X-Delete", value.clone());
+                headers.remove("x-delete");
+                headers.try_insert("X-Try-ID", value.clone()).unwrap();
+                headers.try_append("x-TRY-id", value).unwrap();
+                assert_eq!(headers.get_all("X-ORIG").iter().count(), 2);
+                Ok(())
+            })],
+        )
+        .unwrap();
+        assert!(!names.contains_key("x-delete"));
+        assert_eq!(
+            names.get_all("x-orig").iter().collect::<Vec<_>>(),
+            ["x-ORIG", "X-oRIG"]
+        );
+        assert_eq!(
+            names.get_all("x-try-id").iter().collect::<Vec<_>>(),
+            ["X-Try-ID", "x-TRY-id"]
+        );
+    }
 
     #[test]
     fn captures_only_current_request_and_restores_scope_on_error() {

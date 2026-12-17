@@ -1,6 +1,10 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+exclude = ["vendor/http"]
+
+[patch.crates-io]
+http = { path = "vendor/http" }
 
 [workspace.package]
 version = "0.1.5"

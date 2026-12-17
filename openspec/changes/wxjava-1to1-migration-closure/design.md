@@ -50,3 +50,7 @@ Java Adapter 与 Rust Adapter 使用相同输入和 Mock HTTP/固定时钟/固�
 - 每个对象/方法恰好一个主迁移状态。
 - 状态分项之和必须等于总数。
 - 未经证据不得将候选状态标为 VERIFIED。
+
+## T034 原生上传头名
+
+Reqwest 请求类型保持不变。工作区统一采用带原名元数据的 http 1.5.0，仅 SDK 自建 Hyper 默认上传在同步拦截器运行期间为当前 HeaderMap 开启逐值记录。校验和大小写无关的键仍由 http 处理。收集结束后按最终请求头及值序列应用原名，显式配置优先，不记录值。独立下游没有启用根补丁时保留 T033 扩展路径。详见[适用范围和回环证据](../../../docs/verification/multipart-native-case-2026-12-17/README.md)。

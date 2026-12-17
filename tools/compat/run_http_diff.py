@@ -52,7 +52,7 @@ def sha(path: Path) -> str:
 
 def source_digest() -> str:
     paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock"]
-    for directory in ("crates/wx-rust-common", "crates/wx-rust-miniapp", "tools/compat"):
+    for directory in ("crates/wx-rust-common", "crates/wx-rust-miniapp", "vendor/http", "tools/compat"):
         paths += [
             path for path in (ROOT / directory).rglob("*")
             if path.is_file()

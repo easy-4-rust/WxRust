@@ -254,3 +254,10 @@ SDK 自建的小程序 Multipart 上传 MUST 在拦截器通过 SDK 字符串接
 #### Scenario: 无登记的混合大小写
 - **WHEN** 默认拦截器写入静态和动态头，或以不同拼写追加同名字段
 - **THEN** 线上的头名、值和顺序与原始输入一致，覆盖写清除旧拼写，未发送的字段不创建，保留真实 WxRust 标识、中文键和独立随机边界
+
+### Requirement: 原生 HeaderMap 写入的自定义头拼写
+工作区默认小程序 Multipart 上传 MUST 允许现有 Reqwest 拦截器直接写入原生 HeaderMap，保留可取得的自定义头原名，不要求登记或调用扩展。已丢失的信息不得猜测。显式配置优先，外部客户端仍走 Reqwest。
+
+#### Scenario: 同名不同拼写
+- **WHEN** 拦截器用字符串或由原始字节构建的 HeaderName 覆盖并追加同名头
+- **THEN** SDK 自建上传按最终各值的写入拼写发送，删除的值不出现，并保留 WxRust 标识、中文字段名和独立随机 boundary

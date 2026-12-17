@@ -103,6 +103,8 @@
 
 - [x] T033 默认上传在写入字符串头名时自动保留拼写，验证无登记的首发、重放及显式覆盖。见[自动拼写验收](../../../docs/verification/multipart-auto-case-2026-12-17/README.md)。
 
+- [x] T034 验证原生 HeaderMap 写入时的上传头名、覆盖和重复值，保留外部客户端行为。见[原生写入验收](../../../docs/verification/multipart-native-case-2026-12-17/README.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

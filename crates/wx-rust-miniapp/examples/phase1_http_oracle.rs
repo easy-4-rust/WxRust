@@ -11,7 +11,6 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
 use wx_rust_common::bean::{CommonUploadData, CommonUploadParam};
 use wx_rust_common::error::WxErrorException;
-use wx_rust_common::util::http::UploadRequestExt;
 use wx_rust_miniapp::api::WxMaService;
 use wx_rust_miniapp::api::r#impl::WxMaServiceImpl;
 use wx_rust_miniapp::config::WxMaConfig;
@@ -360,7 +359,6 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
         );
         config.set_access_token_url(&token_url);
         let mut default_headers = reqwest::header::HeaderMap::new();
-        let mut custom_headers = Vec::new();
         if let Some(headers) = input["default_headers"].as_object() {
             for (name, value) in headers {
                 let key = reqwest::header::HeaderName::from_bytes(name.as_bytes())?;
@@ -370,7 +368,6 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                         .ok_or("default header value must be a string")?
                         .as_bytes(),
                 )?;
-                custom_headers.push((name.clone(),value.clone()));
                 default_headers.insert(key, value);
             }
         }
@@ -384,17 +381,20 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                 dynamic["api_value"].as_str().ok_or("dynamic api header value missing")?
             )?;
             let token_path = input["token_path"].as_str().ok_or("token_path missing")?.to_owned();
-            let duplicate = custom_headers.iter().find(|(key,_)| key.eq_ignore_ascii_case(&name)).cloned();
+            let name = reqwest::header::HeaderName::from_bytes(name.as_bytes())?;
+            let duplicate = default_headers.iter()
+                .find(|(key, _)| *key == name)
+                .map(|(key, value)| (key.clone(), value.clone()));
             interceptors.push(Arc::new(move |request: &mut reqwest::Request| {
                 let value = if request.url().path() == token_path {
                     token_value.clone()
                 } else {
                     api_value.clone()
                 };
-                request.set_upload_header(&name, value)?;
+                request.headers_mut().insert(&name, value);
                 // 此用例模拟 Apache 在动态头之后追加静态头的注册顺序。
                 if let Some((original,default)) = &duplicate {
-                    request.append_upload_header(original, default.clone())?;
+                    request.headers_mut().append(original, default.clone());
                 }
                 Ok(())
             }));
@@ -402,9 +402,9 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
         let service: Arc<dyn WxMaService> = if !experimental && fixture["comparison"] == "multipart" {
             // 默认上传走 SDK 自建客户端，样本的附加头仍按动态、静态顺序注册。
             interceptors.push(Arc::new(move |request| {
-                for (name, value) in &custom_headers {
+                for (name, value) in &default_headers {
                     if !request.headers().contains_key(name) {
-                        request.set_upload_header(name, value.clone())?;
+                        request.headers_mut().insert(name, value.clone());
                     }
                 }
                 Ok(())
@@ -649,11 +649,12 @@ mod tests {
     #[tokio::test]
     async fn simultaneous_uploads_keep_their_own_header_spellings() {
         use super::{
-            Arc, CommonUploadData, CommonUploadParam, Duration, TcpListener, UploadRequestExt,
-            WxMaDefaultConfig, WxMaService, WxMaServiceImpl, read_request,
+            Arc, CommonUploadData, CommonUploadParam, Duration, TcpListener, WxMaDefaultConfig,
+            WxMaService, WxMaServiceImpl, read_request,
         };
         use reqwest::header::HeaderValue;
         use tokio::io::AsyncWriteExt;
+        use wx_rust_common::util::http::UploadRequestExt;
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let service = WxMaServiceImpl::new_arc_with_interceptors(
@@ -663,14 +664,14 @@ mod tests {
                 request.set_upload_header("X-Old", HeaderValue::from_static("unused"))?;
                 request.headers_mut().remove("x-old");
                 request.set_upload_header("X-api-Id", HeaderValue::from_static("old"))?;
-                request.set_upload_header(
+                let headers: &mut reqwest::header::HeaderMap = request.headers_mut();
+                headers.insert(
                     if first { "X-API-ID" } else { "x-api-ID" },
                     HeaderValue::from_static("a"),
-                )?;
-                request.append_upload_header("x-Api-id", HeaderValue::from_static("b"))?;
-                request
-                    .headers_mut()
-                    .insert("x-legacy", HeaderValue::from_static("c"));
+                );
+                let key = reqwest::header::HeaderName::from_bytes(b"x-Api-id").unwrap();
+                headers.append(&key, HeaderValue::from_static("b"));
+                headers.insert("x-legacy", HeaderValue::from_static("c"));
                 Ok(())
             })],
         );
@@ -701,7 +702,7 @@ mod tests {
                 } else {
                     "x-api-ID"
                 };
-                assert_eq!(custom, [(name, "a"), ("x-Api-id", "b"), ("X-Legacy", "c")]);
+                assert_eq!(custom, [(name, "a"), ("x-Api-id", "b"), ("x-legacy", "c")]);
                 req.stream
                     .write_all(
                         b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}",
