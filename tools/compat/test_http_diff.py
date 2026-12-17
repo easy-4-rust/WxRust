@@ -171,6 +171,8 @@ class HttpRunnerInputTests(unittest.TestCase):
                 self.api.verify_rust_transport([row], [case], not experimental)
             with self.assertRaises(RuntimeError):
                 self.api.verify_rust_transport([row], [dict(case, java_upload_boundaries=[hc5])], experimental)
+            with self.assertRaises(RuntimeError):
+                self.api.verify_rust_transport([row], [case, {"id": "later", "java_upload_boundaries": [hc5]}], experimental)
             for invalid in ([], [reqwest], [hc5, hc5], [hc5, reqwest], ["bad-boundary"]):
                 case["rust_upload_boundaries"] = invalid
                 with self.assertRaises(RuntimeError):

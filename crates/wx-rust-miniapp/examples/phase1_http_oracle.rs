@@ -371,9 +371,6 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                 default_headers.insert(name, value);
             }
         }
-        let client = reqwest::Client::builder()
-            .default_headers(default_headers.clone())
-            .build()?;
         let mut interceptors: Vec<wx_rust_common::http::HttpRequestInterceptor> = Vec::new();
         if let Some(dynamic) = input["dynamic_headers"].as_object() {
             let name = reqwest::header::HeaderName::from_bytes(
@@ -401,9 +398,21 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                 Ok(())
             }));
         }
-        let service: Arc<dyn WxMaService> = WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
-            Arc::new(config), client, interceptors
-        );
+        let service: Arc<dyn WxMaService> = if !experimental && fixture["comparison"] == "multipart" {
+            // 默认上传走 SDK 自建客户端，样本的附加头仍按动态、静态顺序注册。
+            interceptors.push(Arc::new(move |request| {
+                for (name, value) in &default_headers {
+                    request.headers_mut().entry(name).or_insert_with(|| value.clone());
+                }
+                Ok(())
+            }));
+            WxMaServiceImpl::new_arc_with_interceptors(Arc::new(config), interceptors)
+        } else {
+            let client = reqwest::Client::builder().default_headers(default_headers).build()?;
+            WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
+                Arc::new(config), client, interceptors
+            )
+        };
 
         #[cfg(feature = "apache-multipart-experimental")]
         let adapter = experimental.then(|| apache_upload_service::ApacheUploadService::wrap(service.clone(), disk, disk && fixture["operation"] == "miniapp.http.media-upload"));
@@ -634,6 +643,165 @@ fn main() -> AdapterResult<()> {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn upload_respects_injected_client_headers() {
+        use super::{
+            Arc, CommonUploadData, CommonUploadParam, TcpListener, WxMaDefaultConfig, WxMaService,
+            WxMaServiceImpl, read_request,
+        };
+        use tokio::io::AsyncWriteExt;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/upload", listener.local_addr().unwrap());
+        let client = reqwest::Client::builder()
+            .user_agent("custom-uploader")
+            .no_gzip()
+            .no_deflate()
+            .build()
+            .unwrap();
+        let service = WxMaServiceImpl::new_arc_with_http_client(
+            Arc::new(WxMaDefaultConfig::new("app", "secret")),
+            client,
+        );
+        service
+            .wx_ma_config()
+            .update_access_token("fixture-token", 7200);
+        let data = CommonUploadData::new(Some("test.bin".into()), vec![1]);
+        let upload = service.upload(&url, CommonUploadParam::new("media", data));
+        let server = async {
+            let mut req = read_request(listener.accept().await.unwrap().0)
+                .await
+                .unwrap();
+            assert!(
+                req.headers
+                    .iter()
+                    .any(|(k, v)| k.eq_ignore_ascii_case("user-agent") && v == "custom-uploader")
+            );
+            assert!(!req.headers.iter().any(|(k,v)| k.eq_ignore_ascii_case("accept-encoding") && v.contains("x-gzip")));
+            req.stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                .await
+                .unwrap();
+        };
+        let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            tokio::join!(upload, server)
+        })
+        .await
+        .unwrap();
+        assert_eq!(result.unwrap(), "{}");
+    }
+
+    #[tokio::test]
+    async fn default_upload_rejects_conflicting_headers() {
+        use super::{
+            Arc, CommonUploadData, CommonUploadParam, WxErrorException, WxMaDefaultConfig,
+            WxMaService, WxMaServiceImpl,
+        };
+        use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE, HeaderValue, TRANSFER_ENCODING};
+        for (name, value) in [
+            (CONTENT_TYPE, "multipart/form-data; boundary=fixed"),
+            (CONTENT_LENGTH, "1"),
+            (TRANSFER_ENCODING, "chunked"),
+        ] {
+            let service = WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
+                Arc::new(WxMaDefaultConfig::new("app", "secret")),
+                reqwest::Client::new(),
+                vec![Arc::new(move |request| {
+                    if name == CONTENT_TYPE {
+                        request
+                            .headers_mut()
+                            .insert(name.clone(), HeaderValue::from_static(value));
+                    } else {
+                        request
+                            .headers_mut()
+                            .append(name.clone(), HeaderValue::from_static(value));
+                    }
+                    Ok(())
+                })],
+            );
+            service
+                .wx_ma_config()
+                .update_access_token("fixture-token", 7200);
+            let param = CommonUploadParam::new(
+                "media",
+                CommonUploadData::new(Some("a.bin".into()), vec![0]),
+            );
+            let result = service.upload("http://127.0.0.1:1/upload", param).await;
+            assert!(
+                matches!(result,Err(WxErrorException::Http(reason)) if reason.contains("multipart framing"))
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn default_upload_outer_headers_and_compression() {
+        use super::{
+            Arc, CommonUploadData, CommonUploadParam, TcpListener, WxMaDefaultConfig, WxMaService,
+            WxMaServiceImpl, decode_hex, read_request,
+        };
+        use tokio::io::AsyncWriteExt;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/upload", listener.local_addr().unwrap());
+        let service = WxMaServiceImpl::new_arc(Arc::new(WxMaDefaultConfig::new("app", "secret")));
+        service
+            .wx_ma_config()
+            .update_access_token("fixture-token", 7200);
+        let gzip: &[u8] = &[
+            31, 139, 8, 0, 0, 0, 0, 0, 2, 10, 171, 86, 74, 45, 42, 74, 206, 79, 73, 85, 178, 50,
+            168, 5, 0, 234, 86, 49, 152, 13, 0, 0, 0,
+        ];
+        let zlib: &[u8] = &[
+            120, 156, 171, 86, 74, 45, 42, 74, 206, 79, 73, 85, 178, 50, 168, 5, 0, 33, 54, 4, 139,
+        ];
+        let mut boundaries = std::collections::HashSet::new();
+        for (encoding, payload) in [
+            ("gzip", gzip),
+            ("x-gzip", gzip),
+            ("deflate", zlib),
+            ("deflate", &zlib[2..zlib.len() - 4]),
+        ] {
+            let data = CommonUploadData::new(Some("test.bin".into()), vec![0, 1]);
+            let upload = service.upload(&url, CommonUploadParam::new("media", data));
+            let server = async {
+                let mut req = read_request(listener.accept().await.unwrap().0)
+                    .await
+                    .unwrap();
+                let headers =
+                    String::from_utf8(decode_hex(&req.raw_header_block_hex).unwrap()).unwrap();
+                assert!(
+                    headers.contains("\r\nAccept-Encoding: gzip, x-gzip, deflate\r\n"),
+                    "{headers}"
+                );
+                assert!(headers.contains("\r\nConnection: keep-alive\r\n"));
+                assert!(headers.contains(concat!(
+                    "\r\nUser-Agent: WxRust/",
+                    env!("CARGO_PKG_VERSION"),
+                    "\r\n"
+                )));
+                assert!(headers.contains(&format!(
+                    "\r\nContent-Length: {}\r\nContent-Type: ",
+                    req.body_hex.len() / 2
+                )));
+                let ct = req.content_type.unwrap();
+                let boundary = ct.split_once("boundary=").unwrap().1;
+                assert!(boundaries.insert(boundary.to_owned()));
+                assert!(req.body.starts_with(&format!("--{boundary}\r\n")));
+                assert!(req.body.ends_with(&format!("--{boundary}--\r\n")));
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Encoding: {encoding}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    payload.len()
+                );
+                req.stream.write_all(head.as_bytes()).await.unwrap();
+                req.stream.write_all(payload).await.unwrap();
+            };
+            let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+                tokio::join!(upload, server)
+            })
+            .await
+            .unwrap();
+            assert_eq!(result.unwrap(), r#"{"errcode":0}"#);
+        }
+    }
+
     use super::{Value, execute_fixture, json};
 
     #[test]

@@ -219,3 +219,10 @@ MiniApp and MP MUST support signing outgoing pipeline requests through injected 
 #### Scenario: 独立随机上传的字段头
 - **WHEN** 上传二进制、中文文件名和包含类似 MIME 头的文本字段
 - **THEN** 文件名参数与 HC5 相同，文本头使用 UTF-8，载荷逐字节保留，Content-Length 等于实际长度，重放重新生成边界
+
+### Requirement: 小程序默认上传外层请求头与边界一致性
+SDK 自建的小程序上传客户端 MUST 使用 HTTP/1.1 标准首字母大写头名，声明 keep-alive、gzip, x-gzip, deflate 和真实 WxRust 版本，解压后沿用原业务处理。调用方提供的客户端保留其配置。独立 UUID 不得固定或共享，保留中文字段名和严格原始报文差异。
+
+#### Scenario: 拦截器修改实体头
+- **WHEN** 默认上传的拦截器修改边界、重复长度或增加冲突的传输编码
+- **THEN** 发送前拒绝该请求，合法重放仍使用新的随机边界和准确的字节长度

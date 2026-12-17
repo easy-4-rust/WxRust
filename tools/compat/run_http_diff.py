@@ -266,7 +266,13 @@ def verify_rust_transport(rows: list[dict], cases: list[dict], experimental: boo
     if any(not isinstance(row, dict) or row.get("apache_multipart_experimental") is not experimental
            or row.get("apache_multipart_file") is not disk for row in rows):
         raise RuntimeError("Rust adapter transport selection missing or incorrect")
+    # Reject cross-case reuse, including a Rust boundary copied from a later Java sample.
     seen = set()
+    for case in cases:
+        for boundary in case.get("java_upload_boundaries", []):
+            if not is_hc5_boundary(boundary) or boundary in seen:
+                raise RuntimeError(f"{case['id']}: invalid or reused Java upload boundary")
+            seen.add(boundary)
     for case in cases:
         boundaries = case.get("rust_upload_boundaries", [])
         if not boundaries and (experimental or case.get("operation") in UPLOAD_OPERATIONS):
@@ -274,8 +280,7 @@ def verify_rust_transport(rows: list[dict], cases: list[dict], experimental: boo
         # Both paths use HC5 framing. Adapter flags, attempt counts and the independent
         # status/Unicode regressions distinguish the policies, not boundary spelling.
         for boundary in boundaries:
-            if (not is_hc5_boundary(boundary) or boundary in seen
-                    or boundary in case.get("java_upload_boundaries", [])):
+            if not is_hc5_boundary(boundary) or boundary in seen:
                 raise RuntimeError(f"{case['id']}: invalid, reused or shared upload boundary")
             seen.add(boundary)
 

@@ -81,6 +81,11 @@ pub trait WxMaService: Send + Sync {
     /// HTTP 客户端。
     fn http_client(&self) -> &reqwest::Client;
 
+    /// 返回上传客户端。自定义服务默认复用已有 HTTP 客户端。
+    fn upload_http_client(&self) -> &reqwest::Client {
+        self.http_client()
+    }
+
     /// Ordered request interceptors applied immediately before every SDK HTTP send.
     fn http_request_interceptors(&self) -> Vec<HttpRequestInterceptor> {
         Vec::new()
@@ -104,7 +109,7 @@ pub trait WxMaService: Send + Sync {
         param: CommonUploadParam,
     ) -> Result<String, WxErrorException> {
         let executor = MediaUploadRequestExecutor::new_with_interceptors(
-            self.http_client().clone(),
+            self.upload_http_client().clone(),
             self.http_request_interceptors(),
         );
         crate::api::r#impl::base_wx_ma_service_impl::execute_with_retry(self, &executor, uri, param)
@@ -837,7 +842,7 @@ pub trait WxMaService: Send + Sync {
     /// 上传成功即返回 true（Java `result != null`）。
     async fn check_image_file(&self, file_path: &str) -> Result<bool, WxErrorException> {
         let executor = MediaUploadRequestExecutor::new_with_interceptors(
-            self.http_client().clone(),
+            self.upload_http_client().clone(),
             self.http_request_interceptors(),
         );
         let content = std::fs::read(file_path).map_err(|e| WxErrorException::Io(e.to_string()))?;

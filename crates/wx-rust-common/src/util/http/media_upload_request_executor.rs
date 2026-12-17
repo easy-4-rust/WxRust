@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use crate::bean::CommonUploadParam;
 use crate::enums::WxType;
 use crate::error::WxErrorException;
-use crate::http::{HttpRequestInterceptor, send_with_interceptors};
+use crate::http::HttpRequestInterceptor;
 use crate::util::http::RequestExecutor;
 use crate::util::http::simple_get_request_executor::SimpleGetRequestExecutor;
 
@@ -46,6 +46,62 @@ fn java_hashmap_bucket(key: &str, capacity: usize) -> usize {
     });
     let spread = hash ^ (hash >> 16);
     (spread as usize) & (capacity - 1)
+}
+
+// 只处理上传接口的压缩 JSON，不改变下载的原始字节或其他客户端的内容协商。
+async fn upload_response_text(mut response: reqwest::Response) -> Result<String, WxErrorException> {
+    use flate2::read::{DeflateDecoder, MultiGzDecoder, ZlibDecoder};
+    use std::io::Read;
+
+    let Some(encoding) = response.headers().get(reqwest::header::CONTENT_ENCODING) else {
+        return Ok(response.text().await?);
+    };
+    let gzip = match encoding.as_bytes().to_ascii_lowercase().as_slice() {
+        b"gzip" | b"x-gzip" => true,
+        b"deflate" => false,
+        b"identity" => return Ok(response.text().await?),
+        _ => {
+            return Err(WxErrorException::Http(
+                "unsupported upload response encoding".into(),
+            ));
+        }
+    };
+    // 同时限制压缩输入和解压输出，避免在异步执行线程上解压大响应。
+    const LIMIT: usize = 8 * 1024 * 1024;
+    let invalid =
+        || WxErrorException::Http("invalid or oversized compressed upload response".into());
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if chunk.len() > LIMIT - bytes.len() {
+            return Err(invalid());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    tokio::task::spawn_blocking(move || {
+        // HTTP deflate 通常带 zlib 头，兼容直接发送原始 DEFLATE 的服务器。
+        let data = bytes.as_slice();
+        let decoder: Box<dyn Read + '_> = if gzip {
+            Box::new(MultiGzDecoder::new(data))
+        } else if data.len() >= 2
+            && data[0] & 15 == 8
+            && u16::from_be_bytes([data[0], data[1]]).is_multiple_of(31)
+        {
+            Box::new(ZlibDecoder::new(data))
+        } else {
+            Box::new(DeflateDecoder::new(data))
+        };
+        let mut text = String::new();
+        decoder
+            .take(LIMIT as u64 + 1)
+            .read_to_string(&mut text)
+            .map_err(|_| invalid())?;
+        if text.len() > LIMIT || text.is_empty() {
+            return Err(invalid());
+        }
+        Ok(text)
+    })
+    .await
+    .map_err(|_| invalid())?
 }
 
 /// 媒体上传请求执行器。
@@ -108,16 +164,38 @@ impl MediaUploadRequestExecutor {
             .into_segments(&boundary, preserve_names)
             .await
             .map_err(WxErrorException::Http)?;
-        send_with_interceptors(
-            &self.client,
-            self.client
-                .post(uri)
-                .header(reqwest::header::CONTENT_TYPE, outer_content_type(&boundary))
-                .header(reqwest::header::CONTENT_LENGTH, length)
-                .body(reqwest::Body::wrap_stream(segments)),
-            &self.interceptors,
-        )
-        .await
+        use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE, TRANSFER_ENCODING};
+        let content_type = outer_content_type(&boundary);
+        let mut request = self
+            .client
+            .post(uri)
+            .header(CONTENT_LENGTH, length)
+            .header(CONTENT_TYPE, &content_type)
+            .body(reqwest::Body::wrap_stream(segments))
+            .build()?;
+        for interceptor in &self.interceptors {
+            interceptor(&mut request)?;
+        }
+        // 实体已经按本次 UUID 编码。拒绝重复或冲突的实体头，不能让头和正文使用不同边界。
+        let headers = request.headers();
+        if preserve_names
+            && (headers
+                .get_all(CONTENT_TYPE)
+                .iter()
+                .map(|v| v.as_bytes())
+                .ne([content_type.as_bytes()])
+                || headers
+                    .get_all(CONTENT_LENGTH)
+                    .iter()
+                    .map(|v| v.as_bytes())
+                    .ne([length.to_string().as_bytes()])
+                || headers.contains_key(TRANSFER_ENCODING))
+        {
+            return Err(WxErrorException::Http(
+                "invalid multipart framing after interceptors".into(),
+            ));
+        }
+        Ok(self.client.execute(request).await?)
     }
 
     /// 以 multipart 形式上传。采用 HC5 随机边界和文件名编码，非 ASCII 字段名使用 UTF-8 扩展参数。
@@ -136,7 +214,7 @@ impl MediaUploadRequestExecutor {
             .send_multipart(uri, param.into(), uuid::Uuid::new_v4(), true)
             .await?;
         // 默认入口维持原响应解码与业务错误重试策略。
-        let body = resp.text().await?;
+        let body = upload_response_text(resp).await?;
         SimpleGetRequestExecutor::handle_response(wx_type, &body)
     }
 }

@@ -114,6 +114,7 @@ struct SubServices {
 /// 小程序服务实现（reqwest HTTP 后端）。
 pub struct WxMaServiceImpl {
     client: reqwest::Client,
+    upload_client: OnceLock<reqwest::Client>,
     request_interceptors: Vec<HttpRequestInterceptor>,
     config_storages: Mutex<HashMap<String, Arc<dyn WxMaConfig>>>,
     default_appid: String,
@@ -126,7 +127,20 @@ impl WxMaServiceImpl {
     /// # 参数
     /// - `config`：初始小程序配置
     pub fn new_arc(config: Arc<dyn WxMaConfig>) -> Arc<Self> {
-        Self::new_arc_with_http_client(config, reqwest::Client::new())
+        Self::new_arc_with_interceptors(config, Vec::new())
+    }
+
+    /// 使用小程序配置和有序拦截器构建服务，保留 SDK 默认上传客户端。
+    pub fn new_arc_with_interceptors(
+        config: Arc<dyn WxMaConfig>,
+        request_interceptors: Vec<HttpRequestInterceptor>,
+    ) -> Arc<Self> {
+        Self::build(
+            config,
+            reqwest::Client::new(),
+            OnceLock::new(),
+            request_interceptors,
+        )
     }
 
     /// 使用调用方配置的 HTTP Client 构建服务（支持 default headers、代理、超时与连接池）。
@@ -146,11 +160,27 @@ impl WxMaServiceImpl {
         client: reqwest::Client,
         request_interceptors: Vec<HttpRequestInterceptor>,
     ) -> Arc<Self> {
+        // 外部客户端的代理、证书、默认头与连接池都必须复用。
+        Self::build(
+            config,
+            client.clone(),
+            OnceLock::from(client),
+            request_interceptors,
+        )
+    }
+
+    fn build(
+        config: Arc<dyn WxMaConfig>,
+        client: reqwest::Client,
+        upload_client: OnceLock<reqwest::Client>,
+        request_interceptors: Vec<HttpRequestInterceptor>,
+    ) -> Arc<Self> {
         let appid = config.app_id().to_string();
         let mut storages = HashMap::new();
         storages.insert(appid.clone(), config);
         let arc = Arc::new(Self {
             client,
+            upload_client,
             request_interceptors,
             config_storages: Mutex::new(storages),
             default_appid: appid,
@@ -295,6 +325,28 @@ impl WxMaService for WxMaServiceImpl {
 
     fn http_client(&self) -> &reqwest::Client {
         &self.client
+    }
+
+    fn upload_http_client(&self) -> &reqwest::Client {
+        self.upload_client.get_or_init(|| {
+            use reqwest::header::{ACCEPT_ENCODING, CONNECTION, HeaderMap, HeaderValue};
+            // 仅上传声明压缩能力，不改变令牌、下载和普通 API 的内容协商。
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                ACCEPT_ENCODING,
+                HeaderValue::from_static("gzip, x-gzip, deflate"),
+            );
+            headers.insert(CONNECTION, HeaderValue::from_static("keep-alive"));
+            reqwest::Client::builder()
+                .http1_only()
+                .http1_title_case_headers()
+                .no_gzip()
+                .no_deflate()
+                .default_headers(headers)
+                .user_agent(concat!("WxRust/", env!("CARGO_PKG_VERSION")))
+                .build()
+                .unwrap_or_else(|_| self.client.clone())
+        })
     }
 
     fn http_request_interceptors(&self) -> Vec<HttpRequestInterceptor> {
