@@ -17,6 +17,9 @@ class DefaultMultipartTests(unittest.TestCase):
     def test_hyper_custom_header_spelling_and_retries(self):
         self.check_sdk_headers("multipart-case-2026-12-17", automatic_accept=False, exact_names=True)
 
+    def test_unregistered_headers_keep_original_spelling(self):
+        self.check_sdk_headers("multipart-auto-case-2026-12-17", automatic_accept=False, exact_names=True)
+
     def check_sdk_headers(self, directory, automatic_accept, exact_names=False):
         root = Path(__file__).resolve().parents[2] / "docs/verification"
         folder = root / directory

@@ -225,7 +225,7 @@ impl MediaUploadRequestExecutor {
         data: ApacheUploadBody,
         id: uuid::Uuid,
         preserve_names: bool,
-    ) -> Result<reqwest::Request, WxErrorException> {
+    ) -> Result<(reqwest::Request, reqwest::header::HeaderMap<String>), WxErrorException> {
         use super::apache_multipart_serializer::outer_content_type;
 
         let boundary = format!("httpclient_boundary_{id}");
@@ -242,9 +242,14 @@ impl MediaUploadRequestExecutor {
             .header(CONTENT_TYPE, &content_type)
             .body(reqwest::Body::wrap_stream(segments))
             .build()?;
-        for interceptor in &self.interceptors {
-            interceptor(&mut request)?;
-        }
+        let spellings = if preserve_names && self.hyper.is_some() {
+            super::upload_request_ext::capture(&mut request, &self.interceptors)?
+        } else {
+            for interceptor in &self.interceptors {
+                interceptor(&mut request)?;
+            }
+            reqwest::header::HeaderMap::default()
+        };
         // 实体已经按本次 UUID 编码。拒绝重复或冲突的实体头，不能让头和正文使用不同边界。
         let headers = request.headers();
         if preserve_names
@@ -264,7 +269,7 @@ impl MediaUploadRequestExecutor {
                 "invalid multipart framing after interceptors".into(),
             ));
         }
-        Ok(request)
+        Ok((request, spellings))
     }
 
     /// 以 multipart 形式上传。采用 HC5 随机边界和文件名编码，非 ASCII 字段名使用 UTF-8 扩展参数。
@@ -279,7 +284,7 @@ impl MediaUploadRequestExecutor {
         param: CommonUploadParam,
         wx_type: WxType,
     ) -> Result<String, WxErrorException> {
-        let mut request = self
+        let (mut request, spellings) = self
             .prepare_multipart(uri, param.into(), uuid::Uuid::new_v4(), true)
             .await?;
         let body = if let Some(pool) = &self.hyper {
@@ -290,7 +295,8 @@ impl MediaUploadRequestExecutor {
                 .map_err(|message| WxErrorException::Http((*message).into()))?;
             // Hyper 不读取 Reqwest 的请求超时扩展，需覆盖发送和读取完整响应的过程。
             let timeout = request.timeout().copied();
-            let exchange = async { upload_response_text(client.send(request).await?).await };
+            let exchange =
+                async { upload_response_text(client.send(request, &spellings).await?).await };
             match timeout {
                 Some(limit) => tokio::time::timeout(limit, exchange)
                     .await
@@ -331,7 +337,7 @@ impl MediaUploadRequestExecutor {
     ) -> Result<String, WxErrorException> {
         use crate::error::WxRuntimeError;
 
-        let request = self.prepare_multipart(uri, data, id, false).await?;
+        let (request, _) = self.prepare_multipart(uri, data, id, false).await?;
         let response = self.client.execute(request).await?;
         // HC5 先检查状态，防止错误页中的业务码触发刷新或重传。错误中不记录 URL 或响应体。
         let status = response.status().as_u16();

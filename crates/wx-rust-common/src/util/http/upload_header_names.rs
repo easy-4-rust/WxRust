@@ -18,17 +18,7 @@ impl UploadHeaderNames {
             let key = HeaderName::from_bytes(name.as_bytes())
                 .map_err(|_| WxErrorException::Http("invalid upload header name".into()))?;
             // 实体和连接头由传输层控制，不允许通过拼写配置改变它们。
-            if !matches!(
-                key.as_str(),
-                "host"
-                    | "connection"
-                    | "content-length"
-                    | "content-type"
-                    | "transfer-encoding"
-                    | "accept-encoding"
-                    | "accept"
-                    | "user-agent"
-            ) {
+            if Self::custom(&key) {
                 result
                     .names
                     .try_append(key, name)
@@ -38,21 +28,45 @@ impl UploadHeaderNames {
         Ok(result)
     }
 
+    fn custom(key: &HeaderName) -> bool {
+        !matches!(
+            key.as_str(),
+            "host"
+                | "connection"
+                | "content-length"
+                | "content-type"
+                | "transfer-encoding"
+                | "accept-encoding"
+                | "accept"
+                | "user-agent"
+        )
+    }
+
     pub(super) async fn apply(
         &self,
         request: &mut hyper::Request<reqwest::Body>,
+        automatic: &HeaderMap<String>,
     ) -> Result<(), WxErrorException> {
-        if self.names.is_empty() {
+        if self.names.is_empty() && automatic.is_empty() {
             return Ok(());
         }
         let mut names = Vec::new();
         for key in request.headers().keys() {
-            let mut spellings = self.names.get_all(key).iter();
-            if let Some(first) = spellings.next() {
-                names.push(first.clone());
-                for _ in request.headers().get_all(key).iter().skip(1) {
+            // 已登记的拼写优先；仅按最终实际发送的值匹配，避免引入已删除的头。
+            if let Some(first) = self.names.get(key) {
+                let mut spellings = self.names.get_all(key).iter();
+                for _ in request.headers().get_all(key) {
                     names.push(spellings.next().unwrap_or(first).clone());
                 }
+            } else if Self::custom(key) {
+                // 没有记录的尾部重复值由 Hyper 自行按标题式写入。
+                names.extend(
+                    automatic
+                        .get_all(key)
+                        .iter()
+                        .take(request.headers().get_all(key).iter().count())
+                        .cloned(),
+                );
             }
         }
         if names.is_empty() {

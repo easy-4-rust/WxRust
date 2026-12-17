@@ -18,6 +18,7 @@ pub mod request_http;
 pub mod simple_get_request_executor;
 pub mod simple_post_request_executor;
 mod upload_header_names;
+mod upload_request_ext;
 pub mod uri_util;
 pub mod wx_dns_resolver;
 
@@ -33,4 +34,5 @@ pub use request_http::RequestHttp;
 pub use simple_get_request_executor::SimpleGetRequestExecutor;
 pub use simple_post_request_executor::SimplePostRequestExecutor;
 pub use upload_header_names::UploadHeaderNames;
+pub use upload_request_ext::UploadRequestExt;
 pub use uri_util::UriUtil;

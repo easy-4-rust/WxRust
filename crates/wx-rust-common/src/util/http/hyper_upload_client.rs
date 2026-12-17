@@ -59,11 +59,12 @@ impl HyperUploadClient {
     pub(super) async fn send(
         &self,
         mut request: reqwest::Request,
+        spellings: &reqwest::header::HeaderMap<String>,
     ) -> Result<reqwest::Response, WxErrorException> {
         // URL 片段仅供客户端使用。沿用已校验的头和流式 Body，绕开 Reqwest 的默认头合并。
         request.url_mut().set_fragment(None);
         let mut request: Request<reqwest::Body> = request.try_into()?;
-        self.header_names.apply(&mut request).await?;
+        self.header_names.apply(&mut request, spellings).await?;
         let response = match self.proxies.intercept(request.uri()) {
             Some(proxy) => self.via_proxy(request, proxy).await?,
             None => self
@@ -167,7 +168,8 @@ mod tests {
                 }
             };
             let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
-                tokio::join!(client.send(request), server)
+                let names = Default::default();
+                tokio::join!(client.send(request, &names), server)
             })
             .await
             .unwrap();

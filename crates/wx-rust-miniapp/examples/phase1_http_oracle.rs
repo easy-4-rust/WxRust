@@ -11,6 +11,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
 use wx_rust_common::bean::{CommonUploadData, CommonUploadParam};
 use wx_rust_common::error::WxErrorException;
+use wx_rust_common::util::http::UploadRequestExt;
 use wx_rust_miniapp::api::WxMaService;
 use wx_rust_miniapp::api::r#impl::WxMaServiceImpl;
 use wx_rust_miniapp::config::WxMaConfig;
@@ -359,23 +360,23 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
         );
         config.set_access_token_url(&token_url);
         let mut default_headers = reqwest::header::HeaderMap::new();
+        let mut custom_headers = Vec::new();
         if let Some(headers) = input["default_headers"].as_object() {
             for (name, value) in headers {
-                let name = reqwest::header::HeaderName::from_bytes(name.as_bytes())?;
+                let key = reqwest::header::HeaderName::from_bytes(name.as_bytes())?;
                 let value = reqwest::header::HeaderValue::from_bytes(
                     value
                         .as_str()
                         .ok_or("default header value must be a string")?
                         .as_bytes(),
                 )?;
-                default_headers.insert(name, value);
+                custom_headers.push((name.clone(),value.clone()));
+                default_headers.insert(key, value);
             }
         }
         let mut interceptors: Vec<wx_rust_common::http::HttpRequestInterceptor> = Vec::new();
         if let Some(dynamic) = input["dynamic_headers"].as_object() {
-            let name = reqwest::header::HeaderName::from_bytes(
-                dynamic["name"].as_str().ok_or("dynamic header name missing")?.as_bytes()
-            )?;
+            let name = dynamic["name"].as_str().ok_or("dynamic header name missing")?.to_owned();
             let token_value = reqwest::header::HeaderValue::from_str(
                 dynamic["token_value"].as_str().ok_or("dynamic token header value missing")?
             )?;
@@ -383,17 +384,17 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
                 dynamic["api_value"].as_str().ok_or("dynamic api header value missing")?
             )?;
             let token_path = input["token_path"].as_str().ok_or("token_path missing")?.to_owned();
-            let duplicate = default_headers.get(&name).cloned();
+            let duplicate = custom_headers.iter().find(|(key,_)| key.eq_ignore_ascii_case(&name)).cloned();
             interceptors.push(Arc::new(move |request: &mut reqwest::Request| {
                 let value = if request.url().path() == token_path {
                     token_value.clone()
                 } else {
                     api_value.clone()
                 };
-                request.headers_mut().insert(name.clone(), value);
+                request.set_upload_header(&name, value)?;
                 // 此用例模拟 Apache 在动态头之后追加静态头的注册顺序。
-                if let Some(default) = &duplicate {
-                    request.headers_mut().append(name.clone(), default.clone());
+                if let Some((original,default)) = &duplicate {
+                    request.append_upload_header(original, default.clone())?;
                 }
                 Ok(())
             }));
@@ -401,19 +402,14 @@ fn execute_with_source(fixture: &Value, experimental: bool, disk: bool) -> Adapt
         let service: Arc<dyn WxMaService> = if !experimental && fixture["comparison"] == "multipart" {
             // 默认上传走 SDK 自建客户端，样本的附加头仍按动态、静态顺序注册。
             interceptors.push(Arc::new(move |request| {
-                for (name, value) in &default_headers {
-                    request.headers_mut().entry(name).or_insert_with(|| value.clone());
+                for (name, value) in &custom_headers {
+                    if !request.headers().contains_key(name) {
+                        request.set_upload_header(name, value.clone())?;
+                    }
                 }
                 Ok(())
             }));
-            let mut spellings = Vec::new();
-            if let Some(name) = input["dynamic_headers"]["name"].as_str() {
-                spellings.push(name.to_owned());
-            }
-            if let Some(headers) = input["default_headers"].as_object() {
-                spellings.extend(headers.keys().cloned());
-            }
-            WxMaServiceImpl::new_arc_with_upload_header_names(Arc::new(config), interceptors, spellings)?
+            WxMaServiceImpl::new_arc_with_interceptors(Arc::new(config), interceptors)
         } else {
             let client = reqwest::Client::builder().default_headers(default_headers).build()?;
             WxMaServiceImpl::new_arc_with_http_client_and_interceptors(
@@ -651,6 +647,111 @@ fn main() -> AdapterResult<()> {
 #[cfg(test)]
 mod tests {
     #[tokio::test]
+    async fn simultaneous_uploads_keep_their_own_header_spellings() {
+        use super::{
+            Arc, CommonUploadData, CommonUploadParam, Duration, TcpListener, UploadRequestExt,
+            WxMaDefaultConfig, WxMaService, WxMaServiceImpl, read_request,
+        };
+        use reqwest::header::HeaderValue;
+        use tokio::io::AsyncWriteExt;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let service = WxMaServiceImpl::new_arc_with_interceptors(
+            Arc::new(WxMaDefaultConfig::new("app", "secret")),
+            vec![Arc::new(|request| {
+                let first = request.url().path() == "/one";
+                request.set_upload_header("X-Old", HeaderValue::from_static("unused"))?;
+                request.headers_mut().remove("x-old");
+                request.set_upload_header("X-api-Id", HeaderValue::from_static("old"))?;
+                request.set_upload_header(
+                    if first { "X-API-ID" } else { "x-api-ID" },
+                    HeaderValue::from_static("a"),
+                )?;
+                request.append_upload_header("x-Api-id", HeaderValue::from_static("b"))?;
+                request
+                    .headers_mut()
+                    .insert("x-legacy", HeaderValue::from_static("c"));
+                Ok(())
+            })],
+        );
+        service
+            .wx_ma_config()
+            .update_access_token("fixture-token", 7200);
+        let param = || {
+            CommonUploadParam::new(
+                "media",
+                CommonUploadData::new(Some("test.bin".into()), vec![1]),
+            )
+        };
+        let one = format!("{base}/one");
+        let two = format!("{base}/two");
+        let server = async {
+            for _ in 0..2 {
+                let mut req = read_request(listener.accept().await.unwrap().0)
+                    .await
+                    .unwrap();
+                let custom: Vec<_> = req
+                    .headers
+                    .iter()
+                    .filter(|(k, _)| k.to_ascii_lowercase().starts_with("x-"))
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect();
+                let name = if req.target.starts_with("/one?") {
+                    "X-API-ID"
+                } else {
+                    "x-api-ID"
+                };
+                assert_eq!(custom, [(name, "a"), ("x-Api-id", "b"), ("X-Legacy", "c")]);
+                req.stream
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}",
+                    )
+                    .await
+                    .unwrap();
+            }
+        };
+        let (a, b, ()) = tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::join!(
+                service.upload(&one, param()),
+                service.upload(&two, param()),
+                server
+            )
+        })
+        .await
+        .unwrap();
+        a.unwrap();
+        b.unwrap();
+    }
+
+    #[test]
+    fn default_upload_preserves_header_case_without_registration() {
+        let mut fixture: Value = serde_json::from_str(
+            include_str!("../../../docs/verification/default-multipart-2026-12-16/fixtures.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
+        fixture["input"]["loopback_port"] = json!(0);
+        fixture["input"]["dynamic_headers"]["name"] = json!("X-Api-ID");
+        fixture["input"]["default_headers"] = json!({"x-ORg-Token":"one","X-WxRust-Trace":"two"});
+        let result = execute_fixture(&fixture, false).unwrap();
+        let trace = result["value"]["request_trace"].as_array().unwrap();
+        let post = trace.iter().find(|req| req["method"] == "POST").unwrap();
+        let head = String::from_utf8(
+            super::decode_hex(post["raw_header_block_hex"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+        for expected in [
+            "X-Api-ID: api-hook-v1",
+            "x-ORg-Token: one",
+            "X-WxRust-Trace: two",
+        ] {
+            assert!(head.lines().any(|line| line == expected), "{head}");
+        }
+    }
+
+    #[tokio::test]
     async fn sdk_upload_timeout_covers_response_body() {
         use super::{
             Arc, CommonUploadData, CommonUploadParam, Duration, TcpListener, WxMaDefaultConfig,
@@ -707,9 +808,12 @@ mod tests {
                 request.url_mut().set_port(Some(addr.port())).unwrap();
                 let headers = request.headers_mut();
                 headers.insert("user-agent", HeaderValue::from_static("WxCompat/1"));
-                headers.append("x-hook", HeaderValue::from_static("first"));
-                headers.append("x-hook", HeaderValue::from_static("second"));
-                headers.insert("accept", HeaderValue::from_static("application/json"));
+                use wx_rust_common::util::http::UploadRequestExt;
+                request.append_upload_header("x-HOOK", HeaderValue::from_static("first"))?;
+                request.append_upload_header("X-HOOK", HeaderValue::from_static("second"))?;
+                request
+                    .headers_mut()
+                    .insert("accept", HeaderValue::from_static("application/json"));
                 Ok(())
             })],
             vec!["X-HOoK".into(), "X-HooK".into(), "X-Unused".into()],
