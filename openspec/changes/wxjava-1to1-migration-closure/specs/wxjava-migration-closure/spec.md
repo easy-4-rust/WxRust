@@ -226,3 +226,10 @@ SDK 自建的小程序上传客户端 MUST 使用 HTTP/1.1 标准首字母大写
 #### Scenario: 拦截器修改实体头
 - **WHEN** 默认上传的拦截器修改边界、重复长度或增加冲突的传输编码
 - **THEN** 发送前拒绝该请求，合法重放仍使用新的随机边界和准确的字节长度
+
+### Requirement: 小程序 SDK 默认上传头顺序
+小程序自建客户端 MUST 在拦截器执行后按 HC5 的顺序发送 Accept-Encoding、业务头、Host、Content-Length、Content-Type、Connection 和自动生成的 User-Agent。显式 Accept、User-Agent 按业务头原位置发送，保留同名业务头的各个值。默认客户端身份保留真实 WxRust 版本。
+
+#### Scenario: 请求地址与头被拦截器改写
+- **WHEN** 上传拦截器修改地址并设置自定义客户端身份和重复业务头
+- **THEN** 未指定的 Host 取最终目标主机和非默认端口，显式头不被默认值覆盖，重复值顺序不变

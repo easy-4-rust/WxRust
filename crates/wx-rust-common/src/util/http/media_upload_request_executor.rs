@@ -104,6 +104,52 @@ async fn upload_response_text(mut response: reqwest::Response) -> Result<String,
     .map_err(|_| invalid())?
 }
 
+// 对应 HC5 的请求处理顺序。按最终 URL 生成 Host，不携带 URL 中的用户信息。
+fn order_upload_headers(request: &mut reqwest::Request) -> Result<(), WxErrorException> {
+    use reqwest::header::{
+        ACCEPT_ENCODING, CONNECTION, CONTENT_LENGTH, CONTENT_TYPE, HOST, HeaderMap, HeaderValue,
+        USER_AGENT,
+    };
+    use url::Position;
+    let authority = &request.url()[Position::BeforeHost..Position::AfterPort];
+    let host = HeaderValue::from_str(authority)
+        .map_err(|_| WxErrorException::Http("invalid multipart authority".into()))?;
+    let headers = request.headers_mut();
+    headers
+        .entry(ACCEPT_ENCODING)
+        .or_insert(HeaderValue::from_static("gzip, x-gzip, deflate"));
+    headers.entry(HOST).or_insert(host);
+    headers
+        .entry(CONNECTION)
+        .or_insert(HeaderValue::from_static("keep-alive"));
+
+    // HeaderMap 删除元素会改变其余键的顺序，重建时逐值追加，保留重复业务头。
+    let tail = [HOST, CONTENT_LENGTH, CONTENT_TYPE, CONNECTION];
+    let mut ordered = HeaderMap::with_capacity(headers.len());
+    for value in headers.get_all(ACCEPT_ENCODING) {
+        ordered.append(ACCEPT_ENCODING, value.clone());
+    }
+    for (name, value) in headers.iter() {
+        if name != ACCEPT_ENCODING && !tail.contains(name) {
+            ordered.append(name, value.clone());
+        }
+    }
+    for name in &tail {
+        for value in headers.get_all(name) {
+            ordered.append(name, value.clone());
+        }
+    }
+    // HC5 仅在拦截器未提供客户端身份时，才在尾部补默认值。
+    ordered
+        .entry(USER_AGENT)
+        .or_insert(HeaderValue::from_static(concat!(
+            "WxRust/",
+            env!("CARGO_PKG_VERSION")
+        )));
+    *headers = ordered;
+    Ok(())
+}
+
 /// 媒体上传请求执行器。
 ///
 /// 使用 multipart/form-data 上传媒体文件（对应 Java `MediaUploadRequestExecutor`）。
@@ -130,6 +176,13 @@ impl MediaUploadRequestExecutor {
             client,
             interceptors,
         }
+    }
+
+    /// 为 SDK 自建客户端追加 HC5 头排序，返回保留调用方拦截器顺序的执行器。
+    pub fn with_sdk_headers(mut self) -> Self {
+        self.interceptors
+            .push(std::sync::Arc::new(order_upload_headers));
+        self
     }
 
     /// 将指定参数作为 HC5 表单上传到 uri，按 wx_type 解析成功响应或返回 HTTP 状态错误。

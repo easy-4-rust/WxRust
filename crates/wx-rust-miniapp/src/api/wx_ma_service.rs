@@ -86,6 +86,14 @@ pub trait WxMaService: Send + Sync {
         self.http_client()
     }
 
+    /// 返回通用上传和图片安全检测共用的执行器，自定义服务沿用原客户端配置。
+    fn upload_executor(&self) -> MediaUploadRequestExecutor {
+        MediaUploadRequestExecutor::new_with_interceptors(
+            self.upload_http_client().clone(),
+            self.http_request_interceptors(),
+        )
+    }
+
     /// Ordered request interceptors applied immediately before every SDK HTTP send.
     fn http_request_interceptors(&self) -> Vec<HttpRequestInterceptor> {
         Vec::new()
@@ -108,10 +116,7 @@ pub trait WxMaService: Send + Sync {
         uri: &str,
         param: CommonUploadParam,
     ) -> Result<String, WxErrorException> {
-        let executor = MediaUploadRequestExecutor::new_with_interceptors(
-            self.upload_http_client().clone(),
-            self.http_request_interceptors(),
-        );
+        let executor = self.upload_executor();
         crate::api::r#impl::base_wx_ma_service_impl::execute_with_retry(self, &executor, uri, param)
             .await
     }
@@ -841,10 +846,7 @@ pub trait WxMaService: Send + Sync {
     /// 以 multipart（字段名 `media`）上传图片文件到 `/wxa/img_sec_check`；
     /// 上传成功即返回 true（Java `result != null`）。
     async fn check_image_file(&self, file_path: &str) -> Result<bool, WxErrorException> {
-        let executor = MediaUploadRequestExecutor::new_with_interceptors(
-            self.upload_http_client().clone(),
-            self.http_request_interceptors(),
-        );
+        let executor = self.upload_executor();
         let content = std::fs::read(file_path).map_err(|e| WxErrorException::Io(e.to_string()))?;
         let file_name = std::path::Path::new(file_path)
             .file_name()

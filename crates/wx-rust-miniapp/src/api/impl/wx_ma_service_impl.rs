@@ -49,6 +49,7 @@ use crate::config::WxMaConfig;
 use crate::util::wx_ma_config_holder;
 use wx_rust_common::http::HttpRequestInterceptor;
 use wx_rust_common::service::{WxImgProcService, WxOcrService};
+use wx_rust_common::util::http::MediaUploadRequestExecutor;
 
 /// 子服务集合（对应 Java WxMaService 各 `getXxxService()` 返回的子服务字段）。
 struct SubServices {
@@ -114,7 +115,7 @@ struct SubServices {
 /// 小程序服务实现（reqwest HTTP 后端）。
 pub struct WxMaServiceImpl {
     client: reqwest::Client,
-    upload_client: OnceLock<reqwest::Client>,
+    upload_client: Option<OnceLock<reqwest::Client>>,
     request_interceptors: Vec<HttpRequestInterceptor>,
     config_storages: Mutex<HashMap<String, Arc<dyn WxMaConfig>>>,
     default_appid: String,
@@ -138,7 +139,7 @@ impl WxMaServiceImpl {
         Self::build(
             config,
             reqwest::Client::new(),
-            OnceLock::new(),
+            Some(OnceLock::new()),
             request_interceptors,
         )
     }
@@ -161,18 +162,13 @@ impl WxMaServiceImpl {
         request_interceptors: Vec<HttpRequestInterceptor>,
     ) -> Arc<Self> {
         // 外部客户端的代理、证书、默认头与连接池都必须复用。
-        Self::build(
-            config,
-            client.clone(),
-            OnceLock::from(client),
-            request_interceptors,
-        )
+        Self::build(config, client, None, request_interceptors)
     }
 
     fn build(
         config: Arc<dyn WxMaConfig>,
         client: reqwest::Client,
-        upload_client: OnceLock<reqwest::Client>,
+        upload_client: Option<OnceLock<reqwest::Client>>,
         request_interceptors: Vec<HttpRequestInterceptor>,
     ) -> Arc<Self> {
         let appid = config.app_id().to_string();
@@ -328,7 +324,10 @@ impl WxMaService for WxMaServiceImpl {
     }
 
     fn upload_http_client(&self) -> &reqwest::Client {
-        self.upload_client.get_or_init(|| {
+        let Some(client) = &self.upload_client else {
+            return &self.client;
+        };
+        client.get_or_init(|| {
             use reqwest::header::{ACCEPT_ENCODING, CONNECTION, HeaderMap, HeaderValue};
             // 仅上传声明压缩能力，不改变令牌、下载和普通 API 的内容协商。
             let mut headers = HeaderMap::new();
@@ -347,6 +346,18 @@ impl WxMaService for WxMaServiceImpl {
                 .build()
                 .unwrap_or_else(|_| self.client.clone())
         })
+    }
+
+    fn upload_executor(&self) -> MediaUploadRequestExecutor {
+        let executor = MediaUploadRequestExecutor::new_with_interceptors(
+            self.upload_http_client().clone(),
+            self.http_request_interceptors(),
+        );
+        if self.upload_client.is_some() {
+            executor.with_sdk_headers()
+        } else {
+            executor
+        }
     }
 
     fn http_request_interceptors(&self) -> Vec<HttpRequestInterceptor> {

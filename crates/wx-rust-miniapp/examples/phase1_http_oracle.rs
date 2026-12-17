@@ -644,6 +644,75 @@ fn main() -> AdapterResult<()> {
 #[cfg(test)]
 mod tests {
     #[tokio::test]
+    async fn sdk_upload_orders_explicit_headers_after_url_rewrite() {
+        use super::{
+            Arc, CommonUploadData, CommonUploadParam, TcpListener, WxMaDefaultConfig, WxMaService,
+            WxMaServiceImpl, read_request,
+        };
+        use reqwest::header::HeaderValue;
+        use tokio::io::AsyncWriteExt;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let service = WxMaServiceImpl::new_arc_with_interceptors(
+            Arc::new(WxMaDefaultConfig::new("app", "secret")),
+            vec![Arc::new(move |request| {
+                request.url_mut().set_port(Some(addr.port())).unwrap();
+                let headers = request.headers_mut();
+                headers.insert("user-agent", HeaderValue::from_static("WxCompat/1"));
+                headers.append("x-hook", HeaderValue::from_static("first"));
+                headers.append("x-hook", HeaderValue::from_static("second"));
+                headers.insert("accept", HeaderValue::from_static("application/json"));
+                Ok(())
+            })],
+        );
+        service
+            .wx_ma_config()
+            .update_access_token("fixture-token", 7200);
+        let data = CommonUploadData::new(Some("test.bin".into()), vec![1]);
+        let upload = service.upload(
+            "http://127.0.0.1:1/upload",
+            CommonUploadParam::new("media", data),
+        );
+        let server = async {
+            let mut req = read_request(listener.accept().await.unwrap().0)
+                .await
+                .unwrap();
+            let headers: Vec<_> = req
+                .headers
+                .iter()
+                .map(|(name, value)| (name.as_str(), value.as_str()))
+                .collect();
+            assert_eq!(
+                headers,
+                [
+                    ("Accept-Encoding", "gzip, x-gzip, deflate"),
+                    ("User-Agent", "WxCompat/1"),
+                    ("X-Hook", "first"),
+                    ("X-Hook", "second"),
+                    ("Accept", "application/json"),
+                    ("Host", addr.to_string().as_str()),
+                    (
+                        "Content-Length",
+                        (req.body_hex.len() / 2).to_string().as_str()
+                    ),
+                    ("Content-Type", req.content_type.as_deref().unwrap()),
+                    ("Connection", "keep-alive"),
+                ]
+            );
+            req.stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                .await
+                .unwrap();
+        };
+        let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            tokio::join!(upload, server)
+        })
+        .await
+        .unwrap();
+        assert_eq!(result.unwrap(), "{}");
+    }
+
+    #[tokio::test]
     async fn upload_respects_injected_client_headers() {
         use super::{
             Arc, CommonUploadData, CommonUploadParam, TcpListener, WxMaDefaultConfig, WxMaService,

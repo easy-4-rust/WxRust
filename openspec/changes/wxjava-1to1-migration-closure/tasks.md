@@ -95,6 +95,8 @@
 
 - [x] T029 小程序默认上传对齐外层请求头、验证压缩响应与独立随机边界，保留中文键与严格差异。见[外层请求头验收](../../../docs/verification/default-multipart-2026-12-17/README.md)。
 
+- [x] T030 核验默认上传 Accept、User-Agent、请求头顺序与显式覆盖，保留独立边界和中文字段名。Reqwest 自动补 Accept 的限制见[双端报文验收](../../../docs/verification/multipart-headers-2026-12-17/README.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。
