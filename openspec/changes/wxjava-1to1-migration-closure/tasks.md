@@ -97,6 +97,8 @@
 
 - [x] T030 核验默认上传 Accept、User-Agent、请求头顺序与显式覆盖，保留独立边界和中文字段名。Reqwest 自动补 Accept 的限制见[双端报文验收](../../../docs/verification/multipart-headers-2026-12-17/README.md)。
 
+- [x] T031 SDK 自建小程序默认上传使用 Hyper，核验默认无 Accept、显式头和注入客户端隔离。见[Hyper 上传验收](../../../docs/verification/multipart-hyper-2026-12-17/README.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

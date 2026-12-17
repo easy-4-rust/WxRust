@@ -9,17 +9,25 @@ from run_http_diff import verify_rust_transport
 
 class DefaultMultipartTests(unittest.TestCase):
     def test_sdk_header_order_and_explicit_identity(self):
+        self.check_sdk_headers("multipart-headers-2026-12-17", automatic_accept=True)
+
+    def test_hyper_upload_headers_and_retries(self):
+        self.check_sdk_headers("multipart-hyper-2026-12-17", automatic_accept=False)
+
+    def check_sdk_headers(self, directory, automatic_accept):
         root = Path(__file__).resolve().parents[2] / "docs/verification"
-        folder = root / "multipart-headers-2026-12-17"
+        folder = root / directory
         for profile, path, count in (
             ("order", root / "default-multipart-2026-12-16/fixtures.jsonl", 10),
-            ("explicit", folder / "explicit.jsonl", 3),
+            ("explicit", root / "multipart-headers-2026-12-17/explicit.jsonl", 3),
         ):
             evidence = json.loads((folder / f"{profile}.jsonc").read_text(encoding="utf8"))
             report = compare_records(load_jsonl(path), evidence["java"], evidence["rust"])
             self.assertEqual(report["errors"], [])
             self.assertEqual(report["counts"], {"DIFFERENT": count})
             verify_rust_transport(evidence["rust"], report["cases"], False)
+            self.assertEqual(sum(len(c["rust_upload_boundaries"]) for c in report["cases"]),
+                             12 if profile == "order" else 3)
             for case, row in zip(report["cases"], evidence["rust"], strict=True):
                 with self.subTest(profile=profile, case=case["id"]):
                     first = case.get("upload_attempts", [case])[0]
@@ -32,7 +40,7 @@ class DefaultMultipartTests(unittest.TestCase):
                     diff = first["outer_header_differences"]
                     self.assertTrue(diff["content_type_boundary_only"])
                     self.assertEqual(diff["java_only"], [])
-                    self.assertEqual(diff["rust_only"], ["accept"] if profile == "order" else [])
+                    self.assertEqual(diff["rust_only"], ["accept"] if automatic_accept and profile == "order" else [])
                     changed = (["content-length"] if unicode_name else []) + ["content-type"]
                     if profile == "explicit":
                         self.assertTrue(first["raw_header_name_sequence_equal"])
@@ -40,7 +48,7 @@ class DefaultMultipartTests(unittest.TestCase):
                         changed.append("user-agent")
                     self.assertEqual(diff["changed_values"], changed)
                     expected = [name.lower() for name in first["java_raw_http_header_names"]]
-                    if profile == "order":
+                    if automatic_accept and profile == "order":
                         expected.append("accept")
                     result = row["result"]
                     for req in result.get("value", result)["request_trace"]:
@@ -52,7 +60,10 @@ class DefaultMultipartTests(unittest.TestCase):
                                 self.assertIn("Accept: application/json", head.splitlines())
                                 self.assertIn("User-Agent: WxCompat/1", head.splitlines())
                             else:
-                                self.assertIn("Accept: */*", head.splitlines())
+                                if automatic_accept:
+                                    self.assertIn("Accept: */*", head.splitlines())
+                                else:
+                                    self.assertNotIn("accept", names)
                                 self.assertIn("User-Agent: WxRust/0.1.5", head.splitlines())
                             if unicode_name:
                                 self.assertIn(b"name*=utf-8''%E6%8F%8F%E8%BF%B0", bytes.fromhex(req["body_hex"]))

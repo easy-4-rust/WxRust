@@ -644,6 +644,47 @@ fn main() -> AdapterResult<()> {
 #[cfg(test)]
 mod tests {
     #[tokio::test]
+    async fn sdk_upload_timeout_covers_response_body() {
+        use super::{
+            Arc, CommonUploadData, CommonUploadParam, Duration, TcpListener, WxMaDefaultConfig,
+            WxMaService, WxMaServiceImpl, read_request,
+        };
+        use tokio::io::AsyncWriteExt;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/upload", listener.local_addr().unwrap());
+        let service = WxMaServiceImpl::new_arc_with_interceptors(
+            Arc::new(WxMaDefaultConfig::new("app", "secret")),
+            vec![Arc::new(|request| {
+                *request.timeout_mut() = Some(Duration::from_millis(300));
+                Ok(())
+            })],
+        );
+        service
+            .wx_ma_config()
+            .update_access_token("fixture-token", 7200);
+        let data = CommonUploadData::new(Some("test.bin".into()), vec![1]);
+        let task = tokio::spawn(async move {
+            service
+                .upload(&url, CommonUploadParam::new("media", data))
+                .await
+        });
+        let (socket, _) = tokio::time::timeout(Duration::from_secs(5), listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        let mut req = read_request(socket).await.unwrap();
+        req.stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{")
+            .await
+            .unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(matches!(result, Err(super::WxErrorException::Http(_))));
+    }
+
+    #[tokio::test]
     async fn sdk_upload_orders_explicit_headers_after_url_rewrite() {
         use super::{
             Arc, CommonUploadData, CommonUploadParam, TcpListener, WxMaDefaultConfig, WxMaService,
@@ -745,6 +786,11 @@ mod tests {
                     .iter()
                     .any(|(k, v)| k.eq_ignore_ascii_case("user-agent") && v == "custom-uploader")
             );
+            assert!(
+                req.headers
+                    .iter()
+                    .any(|(k, v)| k.eq_ignore_ascii_case("accept") && v == "*/*")
+            );
             assert!(!req.headers.iter().any(|(k,v)| k.eq_ignore_ascii_case("accept-encoding") && v.contains("x-gzip")));
             req.stream
                 .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
@@ -838,6 +884,12 @@ mod tests {
                     String::from_utf8(decode_hex(&req.raw_header_block_hex).unwrap()).unwrap();
                 assert!(
                     headers.contains("\r\nAccept-Encoding: gzip, x-gzip, deflate\r\n"),
+                    "{headers}"
+                );
+                assert!(
+                    !req.headers
+                        .iter()
+                        .any(|(name, _)| name.eq_ignore_ascii_case("accept")),
                     "{headers}"
                 );
                 assert!(headers.contains("\r\nConnection: keep-alive\r\n"));

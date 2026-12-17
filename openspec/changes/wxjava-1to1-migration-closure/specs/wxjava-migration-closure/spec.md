@@ -100,12 +100,12 @@ The default MiniApp and experimental upload paths MUST share HC5 framing with fr
 
 - GIVEN no explicit experimental selection, even with the Cargo feature enabled
 - WHEN the adapter runs
-- THEN it MUST use the ordinary Reqwest upload path
+- THEN it MUST use the default upload path (Hyper for SDK-owned MiniApp uploads, Reqwest for injected clients)
 - AND an experimental request without the corresponding feature or with non-multipart cases MUST fail without falling back.
 
 ### Requirement: Experimental multipart status and replay
 
-The opt-in HC5 upload executor MUST check the final HTTP status before decoding the WeChat error body. The default Reqwest executor MUST retain its existing response and retry behavior.
+The opt-in HC5 upload executor MUST check the final HTTP status before decoding the WeChat error body. The default upload executor MUST retain its existing response and retry behavior.
 
 #### Scenario: HTTP failure takes precedence
 
@@ -214,7 +214,7 @@ MiniApp and MP MUST support signing outgoing pipeline requests through injected 
 - **THEN** 逐项报告原始字段头和载荷差异，单独记录长度差中由分隔符导致的字节数，保留严格原始判定
 
 ### Requirement: 默认上传的 HC5 分段编码
-默认上传 MUST 通过 Reqwest 发送 HC5 风格的分段实体。每次使用新的 httpclient_boundary_ 加 UUID v4，按实际字节计算长度。保留原拦截器、响应处理和重试机制。非 ASCII 字段名使用可逆的 UTF-8 扩展参数，禁止替换为问号。实验入口独立保留 Java 原始字段名编码，默认入口不接受调用方指定边界。
+默认上传 MUST 发送 HC5 风格的分段实体。SDK 自建的小程序默认上传使用 Hyper，外部注入客户端继续使用 Reqwest。每次使用新的 httpclient_boundary_ 加 UUID v4，按实际字节计算长度。保留原拦截器、响应处理和重试机制。非 ASCII 字段名使用可逆的 UTF-8 扩展参数，禁止替换为问号。实验入口独立保留 Java 原始字段名编码，默认入口不接受调用方指定边界。
 
 #### Scenario: 独立随机上传的字段头
 - **WHEN** 上传二进制、中文文件名和包含类似 MIME 头的文本字段
@@ -233,3 +233,10 @@ SDK 自建的小程序上传客户端 MUST 使用 HTTP/1.1 标准首字母大写
 #### Scenario: 请求地址与头被拦截器改写
 - **WHEN** 上传拦截器修改地址并设置自定义客户端身份和重复业务头
 - **THEN** 未指定的 Host 取最终目标主机和非默认端口，显式头不被默认值覆盖，重复值顺序不变
+
+### Requirement: 小程序默认上传的 Hyper 发送路径
+SDK 自建的小程序默认 Multipart 上传 MUST 使用 Hyper 发送，不自动添加 Accept。保留真实 WxRust 版本、中文字段名、独立 UUID v4 边界、显式请求头、拦截器与原响应解码及重试语义。注入客户端、非上传请求和实验入口继续使用 Reqwest。
+
+#### Scenario: 默认和显式内容协商
+- **WHEN** SDK 发送首发或刷新重放请求
+- **THEN** 默认报文没有 Accept，显式 Accept 与 User-Agent 沿用拦截器的值和顺序，注入客户端的默认头仍生效

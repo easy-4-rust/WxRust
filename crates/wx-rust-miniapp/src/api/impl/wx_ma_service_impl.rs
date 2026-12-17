@@ -112,10 +112,11 @@ struct SubServices {
     img_proc: Arc<dyn WxImgProcService>,
 }
 
-/// 小程序服务实现（reqwest HTTP 后端）。
+/// 小程序服务实现。自建客户端的默认上传由 Hyper 发送，其余路径使用 Reqwest。
 pub struct WxMaServiceImpl {
     client: reqwest::Client,
     upload_client: Option<OnceLock<reqwest::Client>>,
+    sdk_upload: OnceLock<MediaUploadRequestExecutor>,
     request_interceptors: Vec<HttpRequestInterceptor>,
     config_storages: Mutex<HashMap<String, Arc<dyn WxMaConfig>>>,
     default_appid: String,
@@ -177,6 +178,7 @@ impl WxMaServiceImpl {
         let arc = Arc::new(Self {
             client,
             upload_client,
+            sdk_upload: OnceLock::new(),
             request_interceptors,
             config_storages: Mutex::new(storages),
             default_appid: appid,
@@ -349,15 +351,19 @@ impl WxMaService for WxMaServiceImpl {
     }
 
     fn upload_executor(&self) -> MediaUploadRequestExecutor {
-        let executor = MediaUploadRequestExecutor::new_with_interceptors(
-            self.upload_http_client().clone(),
-            self.http_request_interceptors(),
-        );
-        if self.upload_client.is_some() {
-            executor.with_sdk_headers()
-        } else {
-            executor
-        }
+        self.sdk_upload
+            .get_or_init(|| {
+                let executor = MediaUploadRequestExecutor::new_with_interceptors(
+                    self.client.clone(),
+                    self.http_request_interceptors(),
+                );
+                if self.upload_client.is_some() {
+                    executor.with_sdk_hyper()
+                } else {
+                    executor
+                }
+            })
+            .clone()
     }
 
     fn http_request_interceptors(&self) -> Vec<HttpRequestInterceptor> {

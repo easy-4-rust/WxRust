@@ -1,0 +1,1520 @@
+{
+  "oracle_commit": "a49d6e1461752c06b752d2afd8aeeb7e6e78cefe",
+  "rust_head": "8a4fdfc8405a32472debc33bb9ac9927618c9c1b",
+  "rust_dirty": true,
+  "source_sha256": "fd080e27310cd60ed932d357aa867ca7e8fa91c13bcc555e82fcf0585e4c14c1",
+  "fixtures_sha256": "5522b80152c048b0031ba4ae3709e87e5f304e523df1d470947f0d044d0bdcc9",
+  "rust_binary_sha256": "6eac5124cb7c68312c8632a554bdedbf9ae323b9d9cd397ec09d4f8bed37bf69",
+  "status": "DIFFERENT",
+  "counts": {
+    "DIFFERENT": 10
+  },
+  "java": [
+    {
+      "id": "http-media-upload-multipart-p017",
+      "operation": "miniapp.http.media-upload",
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"url\":null,\"type\":\"image\",\"mediaId\":\"MEDIA-ID-001\",\"thumbMediaId\":null,\"createdAt\":1794614400}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "body": "",
+              "body_hex": "",
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA1\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494131222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA1",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_cb3f9e7e-4707-4ee5-8db8-5d55a2687002",
+              "body": "--httpclient_boundary_cb3f9e7e-4707-4ee5-8db8-5d55a2687002\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_cb3f9e7e-4707-4ee5-8db8-5d55a2687002--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f63623366396537652d343730372d346565352d386462382d3564353561323638373030320d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f63623366396537652d343730372d346565352d386462382d3564353561323638373030322d2d0d0a",
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413120485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f63623366396537652d343730372d346565352d386462382d3564353561323638373030320d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-001\",\"created_at\":1794614400}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303031222c22637265617465645f6174223a313739343631343430307d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-multipart-p017",
+      "operation": "miniapp.http.common-upload",
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-002\",\"created_at\":1794614401}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "body": "",
+              "body_hex": "",
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_30aa072f-b630-46fd-b42a-92732ffd156a",
+              "body": "--httpclient_boundary_30aa072f-b630-46fd-b42a-92732ffd156a\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_30aa072f-b630-46fd-b42a-92732ffd156a\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_30aa072f-b630-46fd-b42a-92732ffd156a--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f33306161303732662d623633302d343666642d623432612d3932373332666664313536610d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f33306161303732662d623633302d343666642d623432612d3932373332666664313536610d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f33306161303732662d623633302d343666642d623432612d3932373332666664313536612d2d0d0a",
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f33306161303732662d623633302d343666642d623432612d3932373332666664313536610d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-002\",\"created_at\":1794614401}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303032222c22637265617465645f6174223a313739343631343430317d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-unicode-p017",
+      "operation": "miniapp.http.common-upload",
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-003\",\"created_at\":1794614402}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "body": "",
+              "body_hex": "",
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA3\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494133222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload-unicode&access_token=MEDIA3",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_5b717cfb-1af4-4eb2-a317-83c78822a718",
+              "body": "--httpclient_boundary_5b717cfb-1af4-4eb2-a317-83c78822a718\r\nContent-Disposition: form-data; name=\"media\"; filename=\"%E9%98%B6%E6%AE%B5%E4%B8%80-%E7%B4%A0%E6%9D%90-%E6%B5%8B%E8%AF%95.bin\"; filename*=\"UTF-8''UTF-8%27%27%25E9%2598%25B6%25E6%25AE%25B5%25E4%25B8%2580-%25E7%25B4%25A0%25E6%259D%2590-%25E6%25B5%258B%25E8%25AF%2595.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_5b717cfb-1af4-4eb2-a317-83c78822a718\r\nContent-Disposition: form-data; name=\"??\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n中文上传说明\r\n--httpclient_boundary_5b717cfb-1af4-4eb2-a317-83c78822a718--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f35623731376366622d316166342d346562322d613331372d3833633738383232613731380d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d222545392539382542362545362541452542352545342542382538302d2545372542342541302545362539442539302d2545362542352538422545382541462539352e62696e223b2066696c656e616d652a3d225554462d3827275554462d382532372532372532354539253235393825323542362532354536253235414525323542352532354534253235423825323538302d2532354537253235423425323541302532354536253235394425323539302d2532354536253235423525323538422532354538253235414625323539352e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f35623731376366622d316166342d346562322d613331372d3833633738383232613731380d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d223f3f220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0ae4b8ade69687e4b88ae4bca0e8afb4e6988e0d0a2d2d68747470636c69656e745f626f756e646172795f35623731376366622d316166342d346562322d613331372d3833633738383232613731382d2d0d0a",
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f61642d756e69636f6465266163636573735f746f6b656e3d4d454449413320485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203631370d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f35623731376366622d316166342d346562322d613331372d3833633738383232613731380d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-003\",\"created_at\":1794614402}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303033222c22637265617465645f6174223a313739343631343430327d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-multifield-p017",
+      "operation": "miniapp.http.common-upload",
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-004\",\"created_at\":1794614403}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "body": "",
+              "body_hex": "",
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA4\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494134222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload-multifield&access_token=MEDIA4",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_c57fe662-26a5-4cd5-bf7e-3af13d825580",
+              "body": "--httpclient_boundary_c57fe662-26a5-4cd5-bf7e-3af13d825580\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-multifield.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_c57fe662-26a5-4cd5-bf7e-3af13d825580\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 description\r\n--httpclient_boundary_c57fe662-26a5-4cd5-bf7e-3af13d825580\r\nContent-Disposition: form-data; name=\"title\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 title\r\n--httpclient_boundary_c57fe662-26a5-4cd5-bf7e-3af13d825580\r\nContent-Disposition: form-data; name=\"scene\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\npromo\r\n--httpclient_boundary_c57fe662-26a5-4cd5-bf7e-3af13d825580--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f63353766653636322d323661352d346364352d626637652d3361663133643832353538300d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d6d756c74696669656c642e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f63353766653636322d323661352d346364352d626637652d3361663133643832353538300d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206465736372697074696f6e0d0a2d2d68747470636c69656e745f626f756e646172795f63353766653636322d323661352d346364352d626637652d3361663133643832353538300d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d227469746c65220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531207469746c650d0a2d2d68747470636c69656e745f626f756e646172795f63353766653636322d323661352d346364352d626637652d3361663133643832353538300d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d227363656e65220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a70726f6d6f0d0a2d2d68747470636c69656e745f626f756e646172795f63353766653636322d323661352d346364352d626637652d3361663133643832353538302d2d0d0a",
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f61642d6d756c74696669656c64266163636573735f746f6b656e3d4d454449413420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203735340d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f63353766653636322d323661352d346364352d626637652d3361663133643832353538300d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-004\",\"created_at\":1794614403}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303034222c22637265617465645f6174223a313739343631343430337d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-error-p017",
+      "operation": "miniapp.http.common-upload",
+      "result": {
+        "kind": "exception",
+        "type": "me.chanjar.weixin.common.error.WxErrorException",
+        "message": "错误代码：40013, 错误信息：appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求，微信原始报文：{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+        "error_code": 40013,
+        "cause_type": "me.chanjar.weixin.common.error.WxErrorException",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_be89295a-4db2-4bd5-b406-ce9d30c91f3c",
+            "body": "--httpclient_boundary_be89295a-4db2-4bd5-b406-ce9d30c91f3c\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_be89295a-4db2-4bd5-b406-ce9d30c91f3c\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_be89295a-4db2-4bd5-b406-ce9d30c91f3c--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f62653839323935612d346462322d346264352d623430362d6365396433306339316633630d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f62653839323935612d346462322d346264352d623430362d6365396433306339316633630d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f62653839323935612d346462322d346264352d623430362d6365396433306339316633632d2d0d0a",
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f62653839323935612d346462322d346264352d623430362d6365396433306339316633630d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1
+      }
+    },
+    {
+      "id": "http-common-upload-503-p017",
+      "operation": "miniapp.http.common-upload",
+      "result": {
+        "kind": "exception",
+        "type": "me.chanjar.weixin.common.error.WxRuntimeException",
+        "message": "org.apache.hc.client5.http.HttpResponseException: status code: 503, reason phrase: Service Unavailable",
+        "cause_type": "org.apache.hc.client5.http.HttpResponseException",
+        "category": "http_status",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_48ccc2f3-ee03-46a7-a3ad-85a3f3b0eadf",
+            "body": "--httpclient_boundary_48ccc2f3-ee03-46a7-a3ad-85a3f3b0eadf\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_48ccc2f3-ee03-46a7-a3ad-85a3f3b0eadf\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_48ccc2f3-ee03-46a7-a3ad-85a3f3b0eadf--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f34386363633266332d656530332d343661372d613361642d3835613366336230656164660d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f34386363633266332d656530332d343661372d613361642d3835613366336230656164660d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f34386363633266332d656530332d343661372d613361642d3835613366336230656164662d2d0d0a",
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f34386363633266332d656530332d343661372d613361642d3835613366336230656164660d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "response_status": 503,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1
+      }
+    },
+    {
+      "id": "http-common-upload-token-replay-p017",
+      "operation": "miniapp.http.common-upload",
+      "result": {
+        "kind": "exception",
+        "type": "me.chanjar.weixin.common.error.WxRuntimeException",
+        "message": "java.nio.channels.ClosedChannelException",
+        "cause_type": "java.nio.channels.ClosedChannelException",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_e9a35c2a-3ae2-48ac-9376-079a073671bd",
+            "body": "--httpclient_boundary_e9a35c2a-3ae2-48ac-9376-079a073671bd\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_e9a35c2a-3ae2-48ac-9376-079a073671bd\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_e9a35c2a-3ae2-48ac-9376-079a073671bd--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f65396133356332612d336165322d343861632d393337362d3037396130373336373162640d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f65396133356332612d336165322d343861632d393337362d3037396130373336373162640d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f65396133356332612d336165322d343861632d393337362d3037396130373336373162642d2d0d0a",
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f65396133356332612d336165322d343861632d393337362d3037396130373336373162640d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40001,\"errmsg\":\"invalid token\"}",
+            "response_body_hex": "7b22657272636f6465223a34303030312c226572726d7367223a22696e76616c696420746f6b656e227d"
+          },
+          {
+            "sequence": 3,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"REFRESHED\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a22524546524553484544222c22657870697265735f696e223a373230307d"
+          }
+        ],
+        "token_calls": 2,
+        "api_calls": 1
+      }
+    },
+    {
+      "id": "http-media-upload-error-p017",
+      "operation": "miniapp.http.media-upload",
+      "result": {
+        "kind": "exception",
+        "type": "me.chanjar.weixin.common.error.WxErrorException",
+        "message": "错误代码：40013, 错误信息：appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求，微信原始报文：{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+        "error_code": 40013,
+        "cause_type": "me.chanjar.weixin.common.error.WxErrorException",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_9daa731e-a165-4064-a030-05bf58ec4a0f",
+            "body": "--httpclient_boundary_9daa731e-a165-4064-a030-05bf58ec4a0f\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_9daa731e-a165-4064-a030-05bf58ec4a0f--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f39646161373331652d613136352d343036342d613033302d3035626635386563346130660d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f39646161373331652d613136352d343036342d613033302d3035626635386563346130662d2d0d0a",
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f39646161373331652d613136352d343036342d613033302d3035626635386563346130660d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1
+      }
+    },
+    {
+      "id": "http-media-upload-503-p017",
+      "operation": "miniapp.http.media-upload",
+      "result": {
+        "kind": "exception",
+        "type": "me.chanjar.weixin.common.error.WxRuntimeException",
+        "message": "org.apache.hc.client5.http.HttpResponseException: status code: 503, reason phrase: Service Unavailable",
+        "cause_type": "org.apache.hc.client5.http.HttpResponseException",
+        "category": "http_status",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_a68686f3-5fbf-4cce-8568-ecfc82199bab",
+            "body": "--httpclient_boundary_a68686f3-5fbf-4cce-8568-ecfc82199bab\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_a68686f3-5fbf-4cce-8568-ecfc82199bab--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f61363836383666332d356662662d346363652d383536382d6563666338323139396261620d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f61363836383666332d356662662d346363652d383536382d6563666338323139396261622d2d0d0a",
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f61363836383666332d356662662d346363652d383536382d6563666338323139396261620d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "response_status": 503,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1
+      }
+    },
+    {
+      "id": "http-media-upload-token-replay-p017",
+      "operation": "miniapp.http.media-upload",
+      "result": {
+        "kind": "exception",
+        "type": "me.chanjar.weixin.common.error.WxRuntimeException",
+        "message": "java.nio.channels.ClosedChannelException",
+        "cause_type": "java.nio.channels.ClosedChannelException",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_d3adedc4-1569-47ba-97d5-49365cf565dc",
+            "body": "--httpclient_boundary_d3adedc4-1569-47ba-97d5-49365cf565dc\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_d3adedc4-1569-47ba-97d5-49365cf565dc--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f64336164656463342d313536392d343762612d393764352d3439333635636635363564630d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f64336164656463342d313536392d343762612d393764352d3439333635636635363564632d2d0d0a",
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f64336164656463342d313536392d343762612d393764352d3439333635636635363564630d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40001,\"errmsg\":\"invalid token\"}",
+            "response_body_hex": "7b22657272636f6465223a34303030312c226572726d7367223a22696e76616c696420746f6b656e227d"
+          },
+          {
+            "sequence": 3,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "body": "",
+            "body_hex": "",
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778527573742d44796e616d69633a20746f6b656e2d686f6f6b2d76310d0a582d5778527573742d50726f62653a207068617365310d0a582d5778527573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a204170616368652d48747470436c69656e742f352e352e3220284a6176612f31372e302e3132290d0a0d0a",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"REFRESHED\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a22524546524553484544222c22657870697265735f696e223a373230307d"
+          }
+        ],
+        "token_calls": 2,
+        "api_calls": 1
+      }
+    }
+  ],
+  "rust": [
+    {
+      "id": "http-media-upload-multipart-p017",
+      "operation": "miniapp.http.media-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"url\":null,\"type\":\"image\",\"mediaId\":\"MEDIA-ID-001\",\"thumbMediaId\":null,\"createdAt\":1794614400}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA1\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494131222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA1",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_52ff9ffc-b288-46e0-888e-01d849132e6e",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413120485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f35326666396666632d623238382d343665302d383838652d3031643834393133326536650d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_52ff9ffc-b288-46e0-888e-01d849132e6e\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_52ff9ffc-b288-46e0-888e-01d849132e6e--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f35326666396666632d623238382d343665302d383838652d3031643834393133326536650d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f35326666396666632d623238382d343665302d383838652d3031643834393133326536652d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-001\",\"created_at\":1794614400}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303031222c22637265617465645f6174223a313739343631343430307d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-multipart-p017",
+      "operation": "miniapp.http.common-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-002\",\"created_at\":1794614401}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_b63ecf7e-f63b-41c1-91ff-b1e50ee47d61",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f62363365636637652d663633622d343163312d393166662d6231653530656534376436310d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_b63ecf7e-f63b-41c1-91ff-b1e50ee47d61\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_b63ecf7e-f63b-41c1-91ff-b1e50ee47d61\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_b63ecf7e-f63b-41c1-91ff-b1e50ee47d61--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f62363365636637652d663633622d343163312d393166662d6231653530656534376436310d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f62363365636637652d663633622d343163312d393166662d6231653530656534376436310d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f62363365636637652d663633622d343163312d393166662d6231653530656534376436312d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-002\",\"created_at\":1794614401}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303032222c22637265617465645f6174223a313739343631343430317d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-unicode-p017",
+      "operation": "miniapp.http.common-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-003\",\"created_at\":1794614402}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA3\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494133222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload-unicode&access_token=MEDIA3",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_997f85a8-4f81-48aa-87f1-15818a60fa6f",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f61642d756e69636f6465266163636573735f746f6b656e3d4d454449413320485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203633390d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f39393766383561382d346638312d343861612d383766312d3135383138613630666136660d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_997f85a8-4f81-48aa-87f1-15818a60fa6f\r\nContent-Disposition: form-data; name=\"media\"; filename=\"%E9%98%B6%E6%AE%B5%E4%B8%80-%E7%B4%A0%E6%9D%90-%E6%B5%8B%E8%AF%95.bin\"; filename*=\"UTF-8''UTF-8%27%27%25E9%2598%25B6%25E6%25AE%25B5%25E4%25B8%2580-%25E7%25B4%25A0%25E6%259D%2590-%25E6%25B5%258B%25E8%25AF%2595.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_997f85a8-4f81-48aa-87f1-15818a60fa6f\r\nContent-Disposition: form-data; name*=utf-8''%E6%8F%8F%E8%BF%B0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n中文上传说明\r\n--httpclient_boundary_997f85a8-4f81-48aa-87f1-15818a60fa6f--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f39393766383561382d346638312d343861612d383766312d3135383138613630666136660d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d222545392539382542362545362541452542352545342542382538302d2545372542342541302545362539442539302d2545362542352538422545382541462539352e62696e223b2066696c656e616d652a3d225554462d3827275554462d382532372532372532354539253235393825323542362532354536253235414525323542352532354534253235423825323538302d2532354537253235423425323541302532354536253235394425323539302d2532354536253235423525323538422532354538253235414625323539352e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f39393766383561382d346638312d343861612d383766312d3135383138613630666136660d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d652a3d7574662d3827272545362538462538462545382542462542300d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0ae4b8ade69687e4b88ae4bca0e8afb4e6988e0d0a2d2d68747470636c69656e745f626f756e646172795f39393766383561382d346638312d343861612d383766312d3135383138613630666136662d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-003\",\"created_at\":1794614402}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303033222c22637265617465645f6174223a313739343631343430327d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-multifield-p017",
+      "operation": "miniapp.http.common-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-004\",\"created_at\":1794614403}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA4\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494134222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload-multifield&access_token=MEDIA4",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_c0139ed9-6ba1-4ad0-a7df-d337f3096201",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f61642d6d756c74696669656c64266163636573735f746f6b656e3d4d454449413420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203735340d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f63303133396564392d366261312d346164302d613764662d6433333766333039363230310d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_c0139ed9-6ba1-4ad0-a7df-d337f3096201\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-multifield.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_c0139ed9-6ba1-4ad0-a7df-d337f3096201\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 description\r\n--httpclient_boundary_c0139ed9-6ba1-4ad0-a7df-d337f3096201\r\nContent-Disposition: form-data; name=\"title\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 title\r\n--httpclient_boundary_c0139ed9-6ba1-4ad0-a7df-d337f3096201\r\nContent-Disposition: form-data; name=\"scene\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\npromo\r\n--httpclient_boundary_c0139ed9-6ba1-4ad0-a7df-d337f3096201--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f63303133396564392d366261312d346164302d613764662d6433333766333039363230310d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d6d756c74696669656c642e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f63303133396564392d366261312d346164302d613764662d6433333766333039363230310d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206465736372697074696f6e0d0a2d2d68747470636c69656e745f626f756e646172795f63303133396564392d366261312d346164302d613764662d6433333766333039363230310d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d227469746c65220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531207469746c650d0a2d2d68747470636c69656e745f626f756e646172795f63303133396564392d366261312d346164302d613764662d6433333766333039363230310d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d227363656e65220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a70726f6d6f0d0a2d2d68747470636c69656e745f626f756e646172795f63303133396564392d366261312d346164302d613764662d6433333766333039363230312d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-004\",\"created_at\":1794614403}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303034222c22637265617465645f6174223a313739343631343430337d"
+            }
+          ],
+          "token_calls": 1,
+          "api_calls": 1
+        }
+      }
+    },
+    {
+      "id": "http-common-upload-error-p017",
+      "operation": "miniapp.http.common-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "exception",
+        "type": "WxErrorException::Wx",
+        "message": "错误代码：40013, 错误信息：appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求，微信原始报文：{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+        "debug": "Wx(WxErrorError { error: WxError { error_code: 40013, error_msg: Some(\"appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求\"), error_msg_en: Some(\"invalid appid\"), json: Some(\"{\\\"errcode\\\":40013,\\\"errmsg\\\":\\\"invalid appid\\\"}\") } })",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+            "body": "",
+            "body_hex": "",
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_81ae53f7-ca24-4583-86fe-9bacdfdd8e0e",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f38316165353366372d636132342d343538332d383666652d3962616364666464386530650d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+            "body": "--httpclient_boundary_81ae53f7-ca24-4583-86fe-9bacdfdd8e0e\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_81ae53f7-ca24-4583-86fe-9bacdfdd8e0e\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_81ae53f7-ca24-4583-86fe-9bacdfdd8e0e--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f38316165353366372d636132342d343538332d383666652d3962616364666464386530650d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f38316165353366372d636132342d343538332d383666652d3962616364666464386530650d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f38316165353366372d636132342d343538332d383666652d3962616364666464386530652d2d0d0a",
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1,
+        "error_code": 40013
+      }
+    },
+    {
+      "id": "http-common-upload-503-p017",
+      "operation": "miniapp.http.common-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "exception",
+        "type": "WxErrorException::Wx",
+        "message": "错误代码：40013, 错误信息：appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求，微信原始报文：{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+        "debug": "Wx(WxErrorError { error: WxError { error_code: 40013, error_msg: Some(\"appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求\"), error_msg_en: Some(\"invalid appid\"), json: Some(\"{\\\"errcode\\\":40013,\\\"errmsg\\\":\\\"invalid appid\\\"}\") } })",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+            "body": "",
+            "body_hex": "",
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_293c968c-89cc-4ab3-8eaf-4df47e9be6c9",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f32393363393638632d383963632d346162332d386561662d3464663437653962653663390d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+            "body": "--httpclient_boundary_293c968c-89cc-4ab3-8eaf-4df47e9be6c9\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_293c968c-89cc-4ab3-8eaf-4df47e9be6c9\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_293c968c-89cc-4ab3-8eaf-4df47e9be6c9--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f32393363393638632d383963632d346162332d386561662d3464663437653962653663390d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f32393363393638632d383963632d346162332d386561662d3464663437653962653663390d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f32393363393638632d383963632d346162332d386561662d3464663437653962653663392d2d0d0a",
+            "response_status": 503,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1,
+        "error_code": 40013
+      }
+    },
+    {
+      "id": "http-common-upload-token-replay-p017",
+      "operation": "miniapp.http.common-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"errcode\":0,\"media_id\":\"AFTER-REFRESH\"}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload&access_token=MEDIA2",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_6c14cb1c-f1d4-48d7-ad26-f712dcabcba4",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f36633134636231632d663164342d343864372d616432362d6637313264636162636261340d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_6c14cb1c-f1d4-48d7-ad26-f712dcabcba4\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_6c14cb1c-f1d4-48d7-ad26-f712dcabcba4\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_6c14cb1c-f1d4-48d7-ad26-f712dcabcba4--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f36633134636231632d663164342d343864372d616432362d6637313264636162636261340d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f36633134636231632d663164342d343864372d616432362d6637313264636162636261340d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f36633134636231632d663164342d343864372d616432362d6637313264636162636261342d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":40001,\"errmsg\":\"invalid token\"}",
+              "response_body_hex": "7b22657272636f6465223a34303030312c226572726d7367223a22696e76616c696420746f6b656e227d"
+            },
+            {
+              "sequence": 3,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"REFRESHED\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a22524546524553484544222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 4,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?probe=common-upload&access_token=REFRESHED",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_8261292b-bbb7-43c6-b452-3b5572ff986e",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f70726f62653d636f6d6d6f6e2d75706c6f6164266163636573735f746f6b656e3d52454652455348454420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203434310d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f38323631323932622d626262372d343363362d623435322d3362353537326666393836650d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_8261292b-bbb7-43c6-b452-3b5572ff986e\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_8261292b-bbb7-43c6-b452-3b5572ff986e\r\nContent-Disposition: form-data; name=\"description\"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nphase1 multipart probe\r\n--httpclient_boundary_8261292b-bbb7-43c6-b452-3b5572ff986e--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f38323631323932622d626262372d343363362d623435322d3362353537326666393836650d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f38323631323932622d626262372d343363362d623435322d3362353537326666393836650d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226465736372697074696f6e220d0a436f6e74656e742d547970653a20746578742f706c61696e3b20636861727365743d5554462d380d0a0d0a706861736531206d756c7469706172742070726f62650d0a2d2d68747470636c69656e745f626f756e646172795f38323631323932622d626262372d343363362d623435322d3362353537326666393836652d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"media_id\":\"AFTER-REFRESH\"}",
+              "response_body_hex": "7b22657272636f6465223a302c226d656469615f6964223a2241465445522d52454652455348227d"
+            }
+          ],
+          "token_calls": 2,
+          "api_calls": 2
+        }
+      }
+    },
+    {
+      "id": "http-media-upload-error-p017",
+      "operation": "miniapp.http.media-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "exception",
+        "type": "WxErrorException::Wx",
+        "message": "错误代码：40013, 错误信息：appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求，微信原始报文：{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+        "debug": "Wx(WxErrorError { error: WxError { error_code: 40013, error_msg: Some(\"appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求\"), error_msg_en: Some(\"invalid appid\"), json: Some(\"{\\\"errcode\\\":40013,\\\"errmsg\\\":\\\"invalid appid\\\"}\") } })",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+            "body": "",
+            "body_hex": "",
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_b35504fe-07c9-48af-812e-d85be8f6ffbd",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f62333535303466652d303763392d343861662d383132652d6438356265386636666662640d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+            "body": "--httpclient_boundary_b35504fe-07c9-48af-812e-d85be8f6ffbd\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_b35504fe-07c9-48af-812e-d85be8f6ffbd--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f62333535303466652d303763392d343861662d383132652d6438356265386636666662640d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f62333535303466652d303763392d343861662d383132652d6438356265386636666662642d2d0d0a",
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1,
+        "error_code": 40013
+      }
+    },
+    {
+      "id": "http-media-upload-503-p017",
+      "operation": "miniapp.http.media-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "exception",
+        "type": "WxErrorException::Wx",
+        "message": "错误代码：40013, 错误信息：appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求，微信原始报文：{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+        "debug": "Wx(WxErrorError { error: WxError { error_code: 40013, error_msg: Some(\"appid不正确/不合法(避免异常字符,注意大小写)，或者不符合绑定关系要求\"), error_msg_en: Some(\"invalid appid\"), json: Some(\"{\\\"errcode\\\":40013,\\\"errmsg\\\":\\\"invalid appid\\\"}\") } })",
+        "request_trace": [
+          {
+            "sequence": 1,
+            "kind": "token",
+            "method": "GET",
+            "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+            "content_type": null,
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "token-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+            "body": "",
+            "body_hex": "",
+            "response_status": 200,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+            "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+          },
+          {
+            "sequence": 2,
+            "kind": "api",
+            "method": "POST",
+            "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA2",
+            "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_55e0572e-93d9-4cc5-9173-36927273e776",
+            "custom_headers": {
+              "x-wxrust-probe": [
+                "phase1"
+              ],
+              "x-wxrust-trace": [
+                "wp03"
+              ],
+              "x-wxrust-dynamic": [
+                "api-hook-v1"
+              ]
+            },
+            "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f35356530353732652d393364392d346363352d393137332d3336393237323733653737360d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+            "body": "--httpclient_boundary_55e0572e-93d9-4cc5-9173-36927273e776\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_55e0572e-93d9-4cc5-9173-36927273e776--\r\n",
+            "body_hex": "2d2d68747470636c69656e745f626f756e646172795f35356530353732652d393364392d346363352d393137332d3336393237323733653737360d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f35356530353732652d393364392d346363352d393137332d3336393237323733653737362d2d0d0a",
+            "response_status": 503,
+            "response_content_type": "application/json; charset=UTF-8",
+            "response_headers": {},
+            "response_body": "{\"errcode\":40013,\"errmsg\":\"invalid appid\"}",
+            "response_body_hex": "7b22657272636f6465223a34303031332c226572726d7367223a22696e76616c6964206170706964227d"
+          }
+        ],
+        "token_calls": 1,
+        "api_calls": 1,
+        "error_code": 40013
+      }
+    },
+    {
+      "id": "http-media-upload-token-replay-p017",
+      "operation": "miniapp.http.media-upload",
+      "apache_multipart_experimental": false,
+      "apache_multipart_file": false,
+      "result": {
+        "kind": "value",
+        "value": {
+          "response_body": "{\"url\":null,\"type\":\"image\",\"mediaId\":\"MEDIA-ID-001\",\"thumbMediaId\":null,\"createdAt\":1794614400}",
+          "request_trace": [
+            {
+              "sequence": 1,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"MEDIA2\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a224d4544494132222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 2,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?type=image&access_token=MEDIA2",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_dfde9481-b09a-412c-b714-b93e089b2f04",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d4d454449413220485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f64666465393438312d623039612d343132632d623731342d6239336530383962326630340d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_dfde9481-b09a-412c-b714-b93e089b2f04\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_dfde9481-b09a-412c-b714-b93e089b2f04--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f64666465393438312d623039612d343132632d623731342d6239336530383962326630340d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f64666465393438312d623039612d343132632d623731342d6239336530383962326630342d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":40001,\"errmsg\":\"invalid token\"}",
+              "response_body_hex": "7b22657272636f6465223a34303030312c226572726d7367223a22696e76616c696420746f6b656e227d"
+            },
+            {
+              "sequence": 3,
+              "kind": "token",
+              "method": "GET",
+              "target": "/cgi-bin/token-multipart?grant_type=client_credential&appid=fixture-app&secret=fixture-secret",
+              "content_type": null,
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "token-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "474554202f6367692d62696e2f746f6b656e2d6d756c7469706172743f6772616e745f747970653d636c69656e745f63726564656e7469616c2661707069643d666978747572652d617070267365637265743d666978747572652d73656372657420485454502f312e310d0a782d7778727573742d64796e616d69633a20746f6b656e2d686f6f6b2d76310d0a782d7778727573742d70726f62653a207068617365310d0a782d7778727573742d74726163653a20777030330d0a6163636570743a202a2f2a0d0a686f73743a203132372e302e302e313a35383932370d0a0d0a",
+              "body": "",
+              "body_hex": "",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"access_token\":\"REFRESHED\",\"expires_in\":7200}",
+              "response_body_hex": "7b226163636573735f746f6b656e223a22524546524553484544222c22657870697265735f696e223a373230307d"
+            },
+            {
+              "sequence": 4,
+              "kind": "api",
+              "method": "POST",
+              "target": "/cgi-bin/media/upload?type=image&access_token=REFRESHED",
+              "content_type": "multipart/form-data; charset=ISO-8859-1; boundary=httpclient_boundary_0d9f3ea8-7e5f-4125-bd46-a4ea57856d2d",
+              "custom_headers": {
+                "x-wxrust-probe": [
+                  "phase1"
+                ],
+                "x-wxrust-trace": [
+                  "wp03"
+                ],
+                "x-wxrust-dynamic": [
+                  "api-hook-v1"
+                ]
+              },
+              "raw_header_block_hex": "504f5354202f6367692d62696e2f6d656469612f75706c6f61643f747970653d696d616765266163636573735f746f6b656e3d52454652455348454420485454502f312e310d0a4163636570742d456e636f64696e673a20677a69702c20782d677a69702c206465666c6174650d0a582d5778727573742d44796e616d69633a206170692d686f6f6b2d76310d0a582d5778727573742d50726f62653a207068617365310d0a582d5778727573742d54726163653a20777030330d0a486f73743a203132372e302e302e313a35383932370d0a436f6e74656e742d4c656e6774683a203236320d0a436f6e74656e742d547970653a206d756c7469706172742f666f726d2d646174613b20636861727365743d49534f2d383835392d313b20626f756e646172793d68747470636c69656e745f626f756e646172795f30643966336561382d376535662d343132352d626434362d6134656135373835366432640d0a436f6e6e656374696f6e3a206b6565702d616c6976650d0a557365722d4167656e743a205778527573742f302e312e350d0a0d0a",
+              "body": "--httpclient_boundary_0d9f3ea8-7e5f-4125-bd46-a4ea57856d2d\r\nContent-Disposition: form-data; name=\"media\"; filename=\"phase1-binary-probe.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n\u0000\u0001\u0002\u0003��\r\nABC��\r\n--httpclient_boundary_0d9f3ea8-7e5f-4125-bd46-a4ea57856d2d--\r\n",
+              "body_hex": "2d2d68747470636c69656e745f626f756e646172795f30643966336561382d376535662d343132352d626434362d6134656135373835366432640d0a436f6e74656e742d446973706f736974696f6e3a20666f726d2d646174613b206e616d653d226d65646961223b2066696c656e616d653d227068617365312d62696e6172792d70726f62652e62696e220d0a436f6e74656e742d547970653a206170706c69636174696f6e2f6f637465742d73747265616d0d0a0d0a00010203fffe0d0a4142437f80810d0a2d2d68747470636c69656e745f626f756e646172795f30643966336561382d376535662d343132352d626434362d6134656135373835366432642d2d0d0a",
+              "response_status": 200,
+              "response_content_type": "application/json; charset=UTF-8",
+              "response_headers": {},
+              "response_body": "{\"errcode\":0,\"type\":\"image\",\"media_id\":\"MEDIA-ID-001\",\"created_at\":1794614400}",
+              "response_body_hex": "7b22657272636f6465223a302c2274797065223a22696d616765222c226d656469615f6964223a224d454449412d49442d303031222c22637265617465645f6174223a313739343631343430307d"
+            }
+          ],
+          "token_calls": 2,
+          "api_calls": 2
+        }
+      }
+    }
+  ]
+}

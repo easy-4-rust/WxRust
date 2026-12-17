@@ -2,11 +2,13 @@
 //!
 //! 对应 Java `me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor`
 //! （及 Apache/OkHttp/Jodd/HttpComponents 四后端，均为 `PLATFORM_NA`）。
-//! Rust 通过 reqwest 发送 HC5 风格的分段实体。
+//! Rust 使用 Hyper 或调用方提供的 Reqwest 客户端发送 HC5 风格的分段实体。
 
 use super::apache_upload_body::ApacheUploadBody;
+use super::hyper_upload_client::HyperUploadClient;
 use async_trait::async_trait;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::bean::CommonUploadParam;
 use crate::enums::WxType;
@@ -157,6 +159,8 @@ fn order_upload_headers(request: &mut reqwest::Request) -> Result<(), WxErrorExc
 pub struct MediaUploadRequestExecutor {
     /// reqwest 客户端
     client: reqwest::Client,
+    /// 仅 SDK 自建的小程序默认上传共享 Hyper 连接池。
+    hyper: Option<Arc<Result<HyperUploadClient, &'static str>>>,
     /// 有序的 per-request interceptor 链
     interceptors: Vec<HttpRequestInterceptor>,
 }
@@ -174,8 +178,15 @@ impl MediaUploadRequestExecutor {
     ) -> Self {
         Self {
             client,
+            hyper: None,
             interceptors,
         }
+    }
+
+    /// 返回小程序 SDK 默认上传执行器，复用请求构建和拦截器，改由 Hyper 发送。
+    pub fn with_sdk_hyper(mut self) -> Self {
+        self.hyper = Some(Arc::new(HyperUploadClient::new()));
+        self
     }
 
     /// 为 SDK 自建客户端追加 HC5 头排序，返回保留调用方拦截器顺序的执行器。
@@ -203,13 +214,13 @@ impl MediaUploadRequestExecutor {
     }
 
     // 共用实体编码，响应处理仍由各入口决定。每次调用均重新执行原有拦截器。
-    async fn send_multipart(
+    async fn prepare_multipart(
         &self,
         uri: &str,
         data: ApacheUploadBody,
         id: uuid::Uuid,
         preserve_names: bool,
-    ) -> Result<reqwest::Response, WxErrorException> {
+    ) -> Result<reqwest::Request, WxErrorException> {
         use super::apache_multipart_serializer::outer_content_type;
 
         let boundary = format!("httpclient_boundary_{id}");
@@ -248,7 +259,7 @@ impl MediaUploadRequestExecutor {
                 "invalid multipart framing after interceptors".into(),
             ));
         }
-        Ok(self.client.execute(request).await?)
+        Ok(request)
     }
 
     /// 以 multipart 形式上传。采用 HC5 随机边界和文件名编码，非 ASCII 字段名使用 UTF-8 扩展参数。
@@ -263,11 +274,27 @@ impl MediaUploadRequestExecutor {
         param: CommonUploadParam,
         wx_type: WxType,
     ) -> Result<String, WxErrorException> {
-        let resp = self
-            .send_multipart(uri, param.into(), uuid::Uuid::new_v4(), true)
+        let mut request = self
+            .prepare_multipart(uri, param.into(), uuid::Uuid::new_v4(), true)
             .await?;
-        // 默认入口维持原响应解码与业务错误重试策略。
-        let body = upload_response_text(resp).await?;
+        let body = if let Some(pool) = &self.hyper {
+            order_upload_headers(&mut request)?;
+            let client = pool
+                .as_ref()
+                .as_ref()
+                .map_err(|message| WxErrorException::Http((*message).into()))?;
+            // Hyper 不读取 Reqwest 的请求超时扩展，需覆盖发送和读取完整响应的过程。
+            let timeout = request.timeout().copied();
+            let exchange = async { upload_response_text(client.send(request).await?).await };
+            match timeout {
+                Some(limit) => tokio::time::timeout(limit, exchange)
+                    .await
+                    .map_err(|_| WxErrorException::Http("multipart request timed out".into()))??,
+                None => exchange.await?,
+            }
+        } else {
+            upload_response_text(self.client.execute(request).await?).await?
+        };
         SimpleGetRequestExecutor::handle_response(wx_type, &body)
     }
 }
@@ -299,7 +326,8 @@ impl MediaUploadRequestExecutor {
     ) -> Result<String, WxErrorException> {
         use crate::error::WxRuntimeError;
 
-        let response = self.send_multipart(uri, data, id, false).await?;
+        let request = self.prepare_multipart(uri, data, id, false).await?;
+        let response = self.client.execute(request).await?;
         // HC5 先检查状态，防止错误页中的业务码触发刷新或重传。错误中不记录 URL 或响应体。
         let status = response.status().as_u16();
         if status >= 300 {
