@@ -113,6 +113,8 @@
 
 - [x] T038 原版 Reqwest 回调使用可移植的项目配置，独立应用普通 cargo build 无本地 SDK 路径、无脚本或额外参数。见[普通构建验收](../../../docs/verification/portable-reqwest-2026-12-18.md)。
 
+- [x] T039 独立应用用一次显式添加 SDK 的操作自动接入原版 Reqwest 头名保留，无需创建 .cargo/config.toml 或手写补丁。见[添加 SDK 验收](../../../docs/verification/add-miniapp-2026-12-18.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

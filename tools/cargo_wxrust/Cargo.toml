@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "cargo-wxrust"
+version = "0.1.5"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+publish = false
+description = "添加 WxRust 小程序 SDK 并为原版 Reqwest 配置上传头名保留"
+
+[dependencies]
+serde_json = "1"
+tempfile = "3"
+toml_edit = "0.25"

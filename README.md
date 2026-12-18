@@ -157,11 +157,16 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
-Keep existing reqwest::Request callbacks, HeaderMap writes and new_arc_with_interceptors. Save the [supplied file](tools/compat/reqwest_portable/.cargo/config.toml) as .cargo/config.toml in the application workspace and commit it. Run cargo build from that workspace. No Rust changes, scripts, --config flag or separate SDK checkout are needed.
+For a single-package app using stock Reqwest 0.13, download the [cargo-wxrust executable from CI](https://github.com/easy-4-rust/WxRust/actions/workflows/ci.yml) and run it once in the application root.
 
-The file supplies a pinned Git build of http 1.6.0 for compatible dependencies throughout the workspace. Merge with any existing Cargo configuration. Cargo ignores patches declared by dependencies, so adding the SDK alone cannot enable this for stock Reqwest. See [setup, lockfile and verification](docs/verification/portable-reqwest-2026-12-18.md).
+~~~sh
+cargo-wxrust add miniapp
+cargo build
+~~~
 
-Alternatives include a [temporary local override](docs/verification/original-reqwest-2026-12-18.md) and the [SDK-only request view](tools/compat/sdk_only/upload.rs).
+This command adds missing SDK dependencies and the required workspace-wide http override to Cargo.toml, then checks the resolved dependencies. Review and commit Cargo.toml and Cargo.lock. Builds need no extra tools, .cargo/config.toml, --config or local SDK checkout. Callbacks and Rust imports stay unchanged.
+
+Cargo ignores overrides in dependencies. Adding the SDK alone cannot preserve original casing in stock Reqwest. See [usage and limitations](docs/verification/add-miniapp-2026-12-18.md), [workspace configuration](docs/verification/portable-reqwest-2026-12-18.md) or the [SDK-only request view](tools/compat/sdk_only/upload.rs).
 
 ## 6. Cargo Features
 

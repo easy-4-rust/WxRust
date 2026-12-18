@@ -293,3 +293,14 @@ SDK MUST 提供一次放置、可随应用提交的 Cargo 项目配置。已有�
 #### Scenario: 独立应用复用配置
 - **WHEN** 原版 Reqwest 应用使用随附的固定 Git 来源配置，从应用根目录执行普通构建和锁定复验
 - **THEN** 头名逐值匹配、保持独立随机边界、中文字段和真实 WxRust 标识，注入客户端沿用 Reqwest，构建不依赖工作区路径
+
+### Requirement: 原版回调随添加 SDK 自动接入
+SDK MUST 提供显式的一次添加操作，独立应用不用手写补丁、创建 .cargo 配置、修改 Rust 源码或每次传构建参数。普通 cargo build 不触发任何自动改写。必须保留已有来源设置，报告不兼容选择，不能把普通依赖自动继承补丁当作可行行为。
+
+#### Scenario: 原版 Reqwest 独立应用
+- **WHEN** 应用添加小程序 SDK 后执行普通构建并离线复测
+- **THEN** 保留原版 reqwest::Request、HeaderMap、构造器和逐值拼写，中文字段、WxRust、独立随机 boundary 和外部 Reqwest 客户端的行为保持不变
+
+#### Scenario: 重复、旧锁和冲突
+- **WHEN** 已完成接入、使用兼容的旧版锁文件或用户已有其他 http 覆盖
+- **THEN** 重复操作幂等，旧锁只定向更新必要依赖，不覆盖用户已有的冲突配置
