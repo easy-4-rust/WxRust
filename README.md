@@ -157,7 +157,9 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
-From an independent application using this SDK revision, run this once with Python 3.11+ (adjust the SDK path as needed).
+For Git or path dependencies, use WxMaServiceImpl::new_arc_with_native_interceptors with the request and header types from wx_rust_miniapp::native. This preserves insert and append spelling without Python or an application patch. See the [standalone example](tools/compat/sdk_only/upload.rs).
+
+If your callbacks must take the original reqwest::Request type and preserve spelling, run this once with Python 3.11+ (adjust the SDK path as needed).
 
 ~~~sh
 python ../WxRust/tools/wxrust_headers.py

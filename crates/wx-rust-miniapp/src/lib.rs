@@ -13,6 +13,7 @@ pub mod config;
 pub mod constant;
 pub mod enums;
 pub mod message;
+pub mod native;
 pub mod util;
 
 /// 同步门面（feature="sync"）：`WxMaServiceBlocking` 以全局 current_thread

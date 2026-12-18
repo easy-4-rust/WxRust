@@ -23,6 +23,8 @@ apache-multipart-experimental = ["wx-rust-common/apache-multipart-experimental"]
 workspace = true
 
 [dependencies]
+# 直接引用保留原名的头表。独立应用无需覆盖 Reqwest 的 http 来源。
+sdk-http = { package = "http", version = "1", path = "../../vendor/http" }
 wx-rust-common.workspace = true
 async-trait = { workspace = true }
 tokio = { workspace = true }

@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "sdk-only-upload"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wx-rust-miniapp = { path = "../../../crates/wx-rust-miniapp", features = ["sync"] }
+
+[[test]]
+name = "upload"
+path = "upload.rs"

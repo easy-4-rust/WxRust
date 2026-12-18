@@ -100,9 +100,12 @@ fn title_case(key: &HeaderName) -> String {
 
 // 独立下游未采用根工作区补丁时，继续使用扩展方法记录的拼写。
 // 使用补丁时 Rust 优先调用 HeaderMap 的同名固有方法。
-#[allow(dead_code)]
-trait NativeCapture {
+/// 标准 http 依赖缺少原名信息时的回退。对应 Java: HttpRequest#getHeaders。
+#[doc(hidden)]
+pub trait NativeCapture {
+    /// 为当前头表开始收集；标准头表只能沿用扩展方法。
     fn wxrust_begin_capture(&mut self) {}
+    /// 取回各个头值的原始拼写；标准头表返回空选项。
     fn wxrust_take_capture(
         &mut self,
     ) -> Option<std::collections::HashMap<HeaderName, Vec<String>>> {

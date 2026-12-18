@@ -156,7 +156,9 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 小程序上传保留原生 HeaderMap 头名
 
-独立应用使用本分支 SDK 时，在应用目录用 Python 3.11+ 执行一次。按实际位置调整 WxRust 路径。
+通过 Git 或路径依赖使用本分支小程序 SDK 时，选择 WxMaServiceImpl::new_arc_with_native_interceptors 并从 wx_rust_miniapp::native 引入请求和头类型。无需 Python 或应用级补丁，原有 insert、append 写法保持不变。详见[独立样例和类型边界](docs/verification/sdk-only-headers-2026-12-18.md)。
+
+如果必须直接传入原版 reqwest::Request 回调并保留头名，请在应用目录用 Python 3.11+ 执行一次。按实际位置调整 WxRust 路径。
 
 ~~~sh
 python ../WxRust/tools/wxrust_headers.py

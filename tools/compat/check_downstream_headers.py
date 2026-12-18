@@ -73,7 +73,7 @@ def verify(root, git):
         config.write_bytes(b"# retain\r\n[build]\r\njobs = 2\r\n")
     prefix = config.read_bytes() if config.exists() else b""
     if not git:
-        run(root, "cargo", "update", "-p", "http@1", "--precise", "1.4.1")
+        run(root, "cargo", "update", "-p", "registry+https://github.com/rust-lang/crates.io-index#http@1", "--precise", "1.4.1")
     run(member, *cmd)
     saved = config.read_bytes()
     assert saved.startswith(prefix)

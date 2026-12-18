@@ -34,5 +34,7 @@ pub use request_http::RequestHttp;
 pub use simple_get_request_executor::SimpleGetRequestExecutor;
 pub use simple_post_request_executor::SimplePostRequestExecutor;
 pub use upload_header_names::UploadHeaderNames;
+#[doc(hidden)]
+pub use upload_request_ext::NativeCapture;
 pub use upload_request_ext::UploadRequestExt;
 pub use uri_util::UriUtil;

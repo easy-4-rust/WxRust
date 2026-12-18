@@ -147,6 +147,18 @@ impl WxMaServiceImpl {
         )
     }
 
+    /// 使用自带原生头表按顺序运行拦截器，返回共享小程序服务。
+    /// config 为初始配置，request_interceptors 共享同一请求视图。适用于 Git 和路径依赖。
+    pub fn new_arc_with_native_interceptors(
+        config: Arc<dyn WxMaConfig>,
+        request_interceptors: Vec<crate::native::HttpRequestInterceptor>,
+    ) -> Arc<Self> {
+        if request_interceptors.is_empty() {
+            return Self::new_arc(config);
+        }
+        Self::new_arc_with_interceptors(config, vec![crate::native::adapt(request_interceptors)])
+    }
+
     /// 使用 SDK 默认客户端和拦截器构建服务。header_names 为转换成 HeaderName 前的原始名称。
     /// 只影响默认上传中实际存在的自定义头，重复值依注册顺序匹配。非法名称返回错误。
     pub fn new_arc_with_upload_header_names(

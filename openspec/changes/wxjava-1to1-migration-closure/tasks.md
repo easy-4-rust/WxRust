@@ -107,6 +107,8 @@
 
 - [x] T035 独立 Cargo 工作区免手写补丁启用原生上传头名，验证接入、冲突保护及独立回环。见[下游验收](../../../docs/verification/downstream-headers-2026-12-18.md)。
 
+- [x] T036 独立项目只依赖小程序 SDK，通过自带头名类型保留原生 HeaderMap 拼写，无脚本、无应用补丁；兼容原 Reqwest 入口。见[免脚本验收](../../../docs/verification/sdk-only-headers-2026-12-18.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。
