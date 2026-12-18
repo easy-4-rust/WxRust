@@ -279,3 +279,10 @@ SDK MUST 提供 Git 和路径依赖可用的免脚本入口，直接使用带原
 #### Scenario: 无根补丁的独立应用
 - **WHEN** 独立应用仅添加小程序 SDK，选择 SDK 请求类型，使用多个拦截器覆盖、追加和删除自定义字段
 - **THEN** 默认上传按每个值的实际拼写发送，保持 WxRust 标识、中文键和独立随机边界，不自动添加 Accept，不改写应用配置
+
+### Requirement: 原版 Reqwest 拦截器免改代码接入
+独立应用 MUST 可以由 Cargo 直接选用 SDK 随附的构建配置，保留原版 reqwest::Request、HeaderMap、HttpRequestInterceptor 和 new_arc_with_interceptors，不运行 Python，不手写补丁，不改写项目或全局配置。不能猜测已丢失的拼写。
+
+#### Scenario: 原构造器与回调不变
+- **WHEN** 应用以原始 Reqwest 类型编译并运行相同的上传代码
+- **THEN** 选用随附配置时保留自定义头名、重复值及覆盖后的拼写，支持 http 1.6 的 retain 操作，保留真实 WxRust 标识、中文字段名和独立随机边界；外部客户端仍走 Reqwest

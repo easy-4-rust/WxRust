@@ -1,0 +1,3 @@
+# 从独立应用执行 cargo --config ../WxRust/tools/wxrust-headers.toml build。
+# Cargo 以此文件所在目录的上一级为相对路径基准，仅本次命令使用随附的 http。
+paths = ["vendor/http"]

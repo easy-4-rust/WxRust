@@ -197,6 +197,32 @@ mod tests {
     }
 
     #[test]
+    fn retain_preserves_surviving_header_spellings() {
+        let mut req = reqwest::Client::new()
+            .post("http://localhost")
+            .build()
+            .unwrap();
+        let names = capture(
+            &mut req,
+            &[Arc::new(|request| {
+                let headers = request.headers_mut();
+                headers.insert("x-Abc", HeaderValue::from_static("drop"));
+                headers.append("X-aBc", HeaderValue::from_static("one"));
+                headers.append("X-AbC", HeaderValue::from_static("drop"));
+                headers.append("X-ABC", HeaderValue::from_static("two"));
+                headers.retain(|_, value| value != "drop");
+                headers.append("x-abc", HeaderValue::from_static("three"));
+                Ok(())
+            })],
+        )
+        .unwrap();
+        assert_eq!(
+            names.get_all("x-abc").iter().collect::<Vec<_>>(),
+            ["X-aBc", "X-ABC", "x-abc"]
+        );
+    }
+
+    #[test]
     fn captures_only_current_request_and_restores_scope_on_error() {
         let client = reqwest::Client::new();
         let mut req = client.post("http://localhost").build().unwrap();

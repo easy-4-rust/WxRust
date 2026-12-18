@@ -100,6 +100,14 @@ jobs:
           CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" python3 tools/compat/check_downstream_headers.py
           CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo test --manifest-path tools/compat/sdk_only/Cargo.toml
 
+      - name: Original Reqwest interceptors without application patches
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          manifest=tools/compat/reqwest_original/Cargo.toml
+          cargo generate-lockfile --manifest-path "$manifest"
+          cargo --config tools/wxrust-headers.toml test --manifest-path "$manifest" --locked --test original --example probe
+
       # Gate: block_on 仅允许出现在 sync 门面文件（blocking.rs）内
       - name: block_on gate
         run: scripts/check_block_on.sh

@@ -109,6 +109,8 @@
 
 - [x] T036 独立项目只依赖小程序 SDK，通过自带头名类型保留原生 HeaderMap 拼写，无脚本、无应用补丁；兼容原 Reqwest 入口。见[免脚本验收](../../../docs/verification/sdk-only-headers-2026-12-18.md)。
 
+- [x] T037 原版 Reqwest 拦截器和构造器不改源码，使用随附 Cargo 构建配置，独立验证头名、边界和注入客户端。见[原版回调验收](../../../docs/verification/original-reqwest-2026-12-18.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

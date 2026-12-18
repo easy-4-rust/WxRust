@@ -1,0 +1,23 @@
+[workspace]
+
+[package]
+name = "reqwest-original-upload"
+version = "0.1.5"
+edition = "2024"
+publish = false
+
+[features]
+apache-multipart-experimental = ["wx-rust-miniapp/apache-multipart-experimental"]
+
+[dependencies]
+wx-rust-common = { path = "../../../crates/wx-rust-common" }
+wx-rust-miniapp = { path = "../../../crates/wx-rust-miniapp" }
+reqwest = { version = "0.13", default-features = false }
+serde_json = "1"
+hex = "0.4"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "net", "rt", "time", "io-util"] }
+
+[[example]]
+name = "probe"
+path = "../../../crates/wx-rust-miniapp/examples/phase1_http_oracle.rs"

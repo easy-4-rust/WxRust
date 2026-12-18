@@ -157,15 +157,15 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
-For Git or path dependencies, use WxMaServiceImpl::new_arc_with_native_interceptors with the request and header types from wx_rust_miniapp::native. This preserves insert and append spelling without Python or an application patch. See the [standalone example](tools/compat/sdk_only/upload.rs).
-
-If your callbacks must take the original reqwest::Request type and preserve spelling, run this once with Python 3.11+ (adjust the SDK path as needed).
+To keep existing reqwest::Request callbacks, HeaderMap writes and new_arc_with_interceptors, run Cargo from the application directory with the supplied configuration. Adjust ../WxRust to the SDK checkout.
 
 ~~~sh
-python ../WxRust/tools/wxrust_headers.py
+cargo --config ../WxRust/tools/wxrust-headers.toml build --release
 ~~~
 
-The helper adds a pinned Git source for http 1.5.0 to the local Cargo workspace configuration and checks dependency resolution. Existing interceptors and Cargo.toml stay unchanged. Commit the generated configuration alongside the application lockfile. See the [setup guide](docs/verification/downstream-headers-2026-12-18.md) for offline use, checks and limitations.
+No source edits, hand-written patches or Python are needed. Pass --config on every build and test. The profile uses the bundled http 1.6.0 across the dependency graph for this invocation. See [scope and lockfile considerations](docs/verification/original-reqwest-2026-12-18.md).
+
+Other options include the [SDK request view](tools/compat/sdk_only/upload.rs) and the [one-time workspace setup](docs/verification/downstream-headers-2026-12-18.md).
 
 ## 6. Cargo Features
 

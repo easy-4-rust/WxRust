@@ -156,15 +156,15 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 小程序上传保留原生 HeaderMap 头名
 
-通过 Git 或路径依赖使用本分支小程序 SDK 时，选择 WxMaServiceImpl::new_arc_with_native_interceptors 并从 wx_rust_miniapp::native 引入请求和头类型。无需 Python 或应用级补丁，原有 insert、append 写法保持不变。详见[独立样例和类型边界](docs/verification/sdk-only-headers-2026-12-18.md)。
-
-如果必须直接传入原版 reqwest::Request 回调并保留头名，请在应用目录用 Python 3.11+ 执行一次。按实际位置调整 WxRust 路径。
+保留原版 reqwest::Request、原生 HeaderMap 和 new_arc_with_interceptors 时，在应用目录直接用 Cargo 加载 WxRust 随附的配置。将 ../WxRust 换成 SDK 检出目录。
 
 ~~~sh
-python ../WxRust/tools/wxrust_headers.py
+cargo --config ../WxRust/tools/wxrust-headers.toml build --release
 ~~~
 
-脚本自动在当前工作区的 Cargo 配置中指定 http 1.5.0 的固定 Git 修订并验证解析结果。无需修改拦截器或 Cargo.toml。建议随应用锁文件提交生成的配置。离线使用、复验和限制见[下游接入说明](docs/verification/downstream-headers-2026-12-18.md)。
+无需修改 Rust 源码、手写补丁或执行 Python。每次构建和测试都要带上 --config。该配置在本次构建中为整个依赖图使用随附的 http 1.6.0，适用范围及锁文件说明见[原版回调接入](docs/verification/original-reqwest-2026-12-18.md)。
+
+不方便调整构建命令时，可选用[SDK 原生头表入口](docs/verification/sdk-only-headers-2026-12-18.md)或[原有一次性项目配置](docs/verification/downstream-headers-2026-12-18.md)。
 
 ## 6. Cargo Features
 

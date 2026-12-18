@@ -28,17 +28,18 @@ def verify(local, *, locked):
     # 从应用目录运行，核对实际解析结果，不能把存在补丁配置当成已生效。
     tree = cargo("tree", "--color", "never", "--prefix", "none", "--depth", "1",
                  "--edges", "normal", "-p", "wx-rust-common", *(["--locked"] if locked else []))
-    match = re.search(r"^http v1\.5\.0 \((.+)\)$", tree, re.MULTILINE)
+    version = "1.6.0" if local else "1.5.0"
+    match = re.search(rf"^http v{re.escape(version)} \((.+)\)$", tree, re.MULTILINE)
     if match:
         if (Path(match[1]) == LOCAL if local else expected_git(match[1])):
             return
     # Cargo 会优先沿用锁定的旧版。只尝试更新来自注册表的旧 1.x，不降级或升级整个工作区。
-    old = re.search(r"^http v(1\.[0-4]\.\d+)$", tree, re.MULTILINE)
-    if not locked and old:
-        cargo("update", "-p", f"http@{old[1]}", "--precise", "1.5.0")
+    old = re.search(r"^http v(1\.\d+\.\d+)$", tree, re.MULTILINE)
+    if not locked and old and tuple(map(int, old[1].split("."))) < tuple(map(int, version.split("."))):
+        cargo("update", "-p", f"http@{old[1]}", "--precise", version)
         verify(local, locked=True)
         return
-    raise ValueError("wx-rust-common 未解析到指定的 http 1.5.0。请检查依赖版本、来源和 Cargo.lock。")
+    raise ValueError(f"wx-rust-common 未解析到指定的 http {version}。请检查依赖版本、来源和 Cargo.lock。")
 
 
 def config_path(directory):
@@ -104,7 +105,7 @@ def enable(root, local):
             if current != original_lock and current.startswith(b"# This file is automatically"):
                 data = tomllib.loads(current.decode())
                 packages = data.get("package", []) + data.get("patch", {}).get("unused", [])
-                if any(p["name"] == "http" and p["version"] == "1.5.0"
+                if any(p["name"] == "http" and p["version"] == ("1.6.0" if local else "1.5.0")
                        and ("source" not in p if local else expected_git(p.get("source", "")))
                        for p in packages) and lock.read_bytes() == current:
                     if original_lock is None:

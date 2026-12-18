@@ -2,6 +2,8 @@
 
 OpenSpec wxjava-1to1-migration-closure T035 · 2026-12-18
 
+若希望保留原版回调且不运行 Python，参见[纯 Cargo 构建](original-reqwest-2026-12-18.md)。本页旧脚本的默认 Git 模式固定 http 1.5.0，无法接管已解析为 1.6.0 的新项目。使用 --local 可选用当前仓库的 1.6.0，定向更新仅针对低于目标的 1.x 版本。
+
 ## 一次接入
 
 应用已依赖本分支的小程序 SDK（a2be710 或之后的兼容版本）。在应用目录用 Python 3.11+ 运行以下命令。路径指向 [WxRust 接入脚本](../../tools/wxrust_headers.py)，默认模式也可单独下载此文件使用。

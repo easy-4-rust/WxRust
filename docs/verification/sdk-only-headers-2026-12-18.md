@@ -34,7 +34,7 @@ let service = WxMaServiceImpl::new_arc_with_native_interceptors(config, vec![hoo
 
 示例中的 reqwest 是 SDK 提供的局部兼容模块。也可直接导入 wx_rust_miniapp::native::Request 和 wx_rust_miniapp::native::header。原生 HeaderMap 来自 SDK 直接依赖的 [http 源码](../../vendor/http/WXRUST.md)。请求视图按调用借用 URL、方法、版本、超时和正文，只转换头表。所有拦截器按顺序共用该表，首个错误中断执行。默认上传仍通过原有的校验、排序、重试和 Hyper 发送路径。外部注入客户端继续使用原版 Reqwest。
 
-- 仅增加依赖无法改变已有原版 Reqwest 回调中的 Rust 类型。若拦截器已绑定外部类型、需使用未提供的 Request 方法或第三方直接接收原版请求，请继续使用原构造器与[下游兼容方案](downstream-headers-2026-12-18.md)。不要将局部别名用于构建外部客户端的头表。
+- 仅增加依赖无法改变已有原版 Reqwest 回调中的 Rust 类型。若拦截器已绑定外部类型、需使用未提供的 Request 方法或第三方直接接收原版请求，可保留原构造器并[直接加载 Cargo 配置](original-reqwest-2026-12-18.md)。不要将局部别名用于构建外部客户端的头表。
 - 独立项目可能同时编译两个来源的 http，头表需要转换，敏感标记和二进制值保留，上传正文不复制。已丢失拼写的键、整体替换头表和内置标准头不保证恢复原拼写。
 - Cargo 发布到注册表会移除路径来源。本次只验证 Git 和路径依赖，注册表使用标准 http 时不能依赖该保留能力。
 
