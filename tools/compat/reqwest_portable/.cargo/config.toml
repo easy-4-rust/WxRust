@@ -1,0 +1,4 @@
+# 原版 Reqwest 回调保留自定义头名。放在应用工作区的 .cargo/config.toml。
+[patch.crates-io.http]
+git = "https://github.com/easy-4-rust/WxRust"
+rev = "1705ea9fac3a764646057fb11c46fe536c3164e3"

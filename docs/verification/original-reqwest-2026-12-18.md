@@ -2,6 +2,8 @@
 
 OpenSpec wxjava-1to1-migration-closure T037 · 2026-12-18
 
+需要普通 cargo build 和免检出接入时，使用 [T038 工作区配置](portable-reqwest-2026-12-18.md)。以下保留本地临时覆盖方式。
+
 ## 构建
 
 保留原有依赖、类型导入、HttpRequestInterceptor 和 WxMaServiceImpl::new_arc_with_interceptors。SDK 需包含 T034 的上传捕获逻辑。将本分支 WxRust 检出在应用旁边，或把下面的路径换成实际检出路径。在应用目录执行相应的构建、测试或运行命令。

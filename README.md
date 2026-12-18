@@ -157,15 +157,11 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
-To keep existing reqwest::Request callbacks, HeaderMap writes and new_arc_with_interceptors, run Cargo from the application directory with the supplied configuration. Adjust ../WxRust to the SDK checkout.
+Keep existing reqwest::Request callbacks, HeaderMap writes and new_arc_with_interceptors. Save the [supplied file](tools/compat/reqwest_portable/.cargo/config.toml) as .cargo/config.toml in the application workspace and commit it. Run cargo build from that workspace. No Rust changes, scripts, --config flag or separate SDK checkout are needed.
 
-~~~sh
-cargo --config ../WxRust/tools/wxrust-headers.toml build --release
-~~~
+The file supplies a pinned Git build of http 1.6.0 for compatible dependencies throughout the workspace. Merge with any existing Cargo configuration. Cargo ignores patches declared by dependencies, so adding the SDK alone cannot enable this for stock Reqwest. See [setup, lockfile and verification](docs/verification/portable-reqwest-2026-12-18.md).
 
-No source edits, hand-written patches or Python are needed. Pass --config on every build and test. The profile uses the bundled http 1.6.0 across the dependency graph for this invocation. See [scope and lockfile considerations](docs/verification/original-reqwest-2026-12-18.md).
-
-Other options include the [SDK request view](tools/compat/sdk_only/upload.rs) and the [one-time workspace setup](docs/verification/downstream-headers-2026-12-18.md).
+Alternatives include a [temporary local override](docs/verification/original-reqwest-2026-12-18.md) and the [SDK-only request view](tools/compat/sdk_only/upload.rs).
 
 ## 6. Cargo Features
 

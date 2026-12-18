@@ -156,15 +156,11 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 小程序上传保留原生 HeaderMap 头名
 
-保留原版 reqwest::Request、原生 HeaderMap 和 new_arc_with_interceptors 时，在应用目录直接用 Cargo 加载 WxRust 随附的配置。将 ../WxRust 换成 SDK 检出目录。
+保留原版 reqwest::Request、HeaderMap 和 new_arc_with_interceptors 时，将[现成配置](tools/compat/reqwest_portable/.cargo/config.toml)保存到应用工作区的 .cargo/config.toml，随项目提交。从该工作区运行普通 cargo build 即可，无需改 Rust 代码、执行脚本、传入 --config 或自行检出 SDK。
 
-~~~sh
-cargo --config ../WxRust/tools/wxrust-headers.toml build --release
-~~~
+配置会为工作区内兼容的依赖提供固定 Git 版本的 http 1.6.0。已有 Cargo 配置请合并，避免覆盖。仅添加 SDK 依赖时，Cargo 不会继承 SDK 的补丁。详见[接入、锁文件与验证](docs/verification/portable-reqwest-2026-12-18.md)。
 
-无需修改 Rust 源码、手写补丁或执行 Python。每次构建和测试都要带上 --config。该配置在本次构建中为整个依赖图使用随附的 http 1.6.0，适用范围及锁文件说明见[原版回调接入](docs/verification/original-reqwest-2026-12-18.md)。
-
-不方便调整构建命令时，可选用[SDK 原生头表入口](docs/verification/sdk-only-headers-2026-12-18.md)或[原有一次性项目配置](docs/verification/downstream-headers-2026-12-18.md)。
+也可选用[本地检出临时构建](docs/verification/original-reqwest-2026-12-18.md)或[仅依赖 SDK 的请求视图](docs/verification/sdk-only-headers-2026-12-18.md)。
 
 ## 6. Cargo Features
 

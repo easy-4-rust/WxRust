@@ -1,0 +1,27 @@
+[workspace]
+
+[package]
+name = "reqwest-portable-upload"
+version = "0.1.5"
+edition = "2024"
+publish = false
+
+[features]
+apache-multipart-experimental = ["wx-rust-miniapp/apache-multipart-experimental"]
+
+[dependencies]
+wx-rust-common = { git = "https://github.com/easy-4-rust/WxRust", rev = "1705ea9fac3a764646057fb11c46fe536c3164e3" }
+wx-rust-miniapp = { git = "https://github.com/easy-4-rust/WxRust", rev = "1705ea9fac3a764646057fb11c46fe536c3164e3" }
+reqwest = { version = "0.13", default-features = false }
+serde_json = "1"
+hex = "0.4"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "net", "rt", "time", "io-util"] }
+
+[[bin]]
+name = "probe"
+path = "../../../crates/wx-rust-miniapp/examples/phase1_http_oracle.rs"
+
+[[test]]
+name = "original"
+path = "../reqwest_original/tests/original.rs"

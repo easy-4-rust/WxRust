@@ -108,6 +108,15 @@ jobs:
           cargo generate-lockfile --manifest-path "$manifest"
           cargo --config tools/wxrust-headers.toml test --manifest-path "$manifest" --locked --test original --example probe
 
+      - name: Portable Cargo configuration for original Reqwest callbacks
+        working-directory: tools/compat/reqwest_portable
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          cargo build
+          cargo test --locked --offline
+
       # Gate: block_on 仅允许出现在 sync 门面文件（blocking.rs）内
       - name: block_on gate
         run: scripts/check_block_on.sh

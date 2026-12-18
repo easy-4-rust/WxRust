@@ -111,6 +111,8 @@
 
 - [x] T037 原版 Reqwest 拦截器和构造器不改源码，使用随附 Cargo 构建配置，独立验证头名、边界和注入客户端。见[原版回调验收](../../../docs/verification/original-reqwest-2026-12-18.md)。
 
+- [x] T038 原版 Reqwest 回调使用可移植的项目配置，独立应用普通 cargo build 无本地 SDK 路径、无脚本或额外参数。见[普通构建验收](../../../docs/verification/portable-reqwest-2026-12-18.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。
