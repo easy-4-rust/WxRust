@@ -155,6 +155,16 @@ fn main() {
 wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 ```
 
+### 5.4 Preserve native HeaderMap names on MiniApp uploads
+
+From an independent application using this SDK revision, run this once with Python 3.11+ (adjust the SDK path as needed).
+
+~~~sh
+python ../WxRust/tools/wxrust_headers.py
+~~~
+
+The helper adds a pinned Git source for http 1.5.0 to the local Cargo workspace configuration and checks dependency resolution. Existing interceptors and Cargo.toml stay unchanged. Commit the generated configuration alongside the application lockfile. See the [setup guide](docs/verification/downstream-headers-2026-12-18.md) for offline use, checks and limitations.
+
 ## 6. Cargo Features
 
 | Feature | Default | Description | Crate |

@@ -105,6 +105,8 @@
 
 - [x] T034 验证原生 HeaderMap 写入时的上传头名、覆盖和重复值，保留外部客户端行为。见[原生写入验收](../../../docs/verification/multipart-native-case-2026-12-17/README.md)。
 
+- [x] T035 独立 Cargo 工作区免手写补丁启用原生上传头名，验证接入、冲突保护及独立回环。见[下游验收](../../../docs/verification/downstream-headers-2026-12-18.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

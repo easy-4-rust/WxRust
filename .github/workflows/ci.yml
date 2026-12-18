@@ -97,6 +97,7 @@ jobs:
           cargo test -p wx-rust-miniapp --example phase1_http_oracle
           cargo test -p wx-rust-miniapp --example phase1_http_oracle --features apache-multipart-experimental
           python3 -m unittest discover -s tools/compat
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" python3 tools/compat/check_downstream_headers.py
 
       # Gate: block_on 仅允许出现在 sync 门面文件（blocking.rs）内
       - name: block_on gate

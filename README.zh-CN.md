@@ -154,6 +154,16 @@ fn main() {
 wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 ```
 
+### 5.4 小程序上传保留原生 HeaderMap 头名
+
+独立应用使用本分支 SDK 时，在应用目录用 Python 3.11+ 执行一次。按实际位置调整 WxRust 路径。
+
+~~~sh
+python ../WxRust/tools/wxrust_headers.py
+~~~
+
+脚本自动在当前工作区的 Cargo 配置中指定 http 1.5.0 的固定 Git 修订并验证解析结果。无需修改拦截器或 Cargo.toml。建议随应用锁文件提交生成的配置。离线使用、复验和限制见[下游接入说明](docs/verification/downstream-headers-2026-12-18.md)。
+
 ## 6. Cargo Features
 
 | Feature | 默认 | 说明 | Crate |
