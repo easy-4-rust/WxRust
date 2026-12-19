@@ -156,6 +156,14 @@ jobs:
           cp tools/compat/dependency_headers/main.rs "$app/src/main.rs"
           cp tools/compat/reqwest_original/tests/original.rs "$app/tests/"
           (cd "$app" && cargo build && cargo test --locked --offline)
+          aliases=$(mktemp -d)
+          cp -R "$app/src" "$app/tests" "$aliases/"
+          cp tools/compat/dependency_headers/tests/injected.rs "$aliases/tests/"
+          sed '/^\[dependencies\]/q' tools/compat/dependency_headers/Cargo.toml > "$aliases/Cargo.toml"
+          cat integrations/headers/dependencies.toml >> "$aliases/Cargo.toml"
+          sed -n '/^\[dev-dependencies\]/,/^$/p' tools/compat/dependency_headers/Cargo.toml >> "$aliases/Cargo.toml"
+          cp "$aliases/Cargo.toml" "$aliases/before"
+          (cd "$aliases" && cargo build && cargo test --locked --offline && cmp before Cargo.toml && test ! -e .cargo)
           cd tools/compat/dependency_headers
           cargo build
           cargo test --locked --offline

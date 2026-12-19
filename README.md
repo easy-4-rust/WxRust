@@ -157,6 +157,10 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
+To keep existing upload callback source without using a patch, choose the [three Cargo aliases](integrations/headers/dependencies.toml) under dependencies and run cargo build. The aliased reqwest::Request is an SDK request view. Client remains the upstream type. Check [scope and verification](docs/verification/dependency-headers-2026-12-19.md) before switching.
+
+Applications requiring the upstream Request type can start from the [ready-made manifest](integrations/headers/reqwest_app.toml) with a root http patch.
+
 For a single-package app using stock Reqwest 0.13, download the [cargo-wxrust executable from CI](https://github.com/easy-4-rust/WxRust/actions/workflows/ci.yml) and run it once in the application root.
 
 ~~~sh

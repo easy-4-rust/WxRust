@@ -1,0 +1,4 @@
+# 合并到应用的 [dependencies]，替换同名的三项，保留其余依赖。
+wx-rust-common = { package = "wx-rust-headers-common", git = "https://github.com/easy-4-rust/WxRust", rev = "cb6cb28e9fef7d6166e91378370052e98f2fa254" }
+wx-rust-miniapp = { package = "wx-rust-headers-miniapp", git = "https://github.com/easy-4-rust/WxRust", rev = "cb6cb28e9fef7d6166e91378370052e98f2fa254" }
+reqwest = { package = "wx-rust-headers-reqwest", git = "https://github.com/easy-4-rust/WxRust", rev = "cb6cb28e9fef7d6166e91378370052e98f2fa254", default-features = false }
