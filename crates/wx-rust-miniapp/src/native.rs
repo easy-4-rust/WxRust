@@ -94,9 +94,19 @@ fn invalid() -> WxErrorException {
     WxErrorException::Http("invalid interceptor headers".into())
 }
 
-pub(crate) fn adapt(
+/// 将有序请求视图回调转换为原版 Reqwest 的拦截器链，空链保持为空。
+/// 对应 Java: org.apache.hc.core5.http.HttpRequestInterceptor#process。
+pub fn adapt_chain(
     hooks: Vec<HttpRequestInterceptor>,
-) -> wx_rust_common::http::HttpRequestInterceptor {
+) -> Vec<wx_rust_common::http::HttpRequestInterceptor> {
+    if hooks.is_empty() {
+        Vec::new()
+    } else {
+        vec![adapt(hooks)]
+    }
+}
+
+fn adapt(hooks: Vec<HttpRequestInterceptor>) -> wx_rust_common::http::HttpRequestInterceptor {
     Arc::new(move |inner| {
         let mut headers = header::HeaderMap::new();
         for (key, value) in inner.headers() {

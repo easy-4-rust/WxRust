@@ -1,0 +1,25 @@
+[workspace]
+
+[package]
+name = "dependency-headers"
+version = "0.1.5"
+edition = "2024"
+publish = false
+
+[dependencies]
+wx-rust-common = { package = "wx-rust-headers-common", path = "../../../integrations/headers/common" }
+wx-rust-miniapp = { package = "wx-rust-headers-miniapp", path = "../../../integrations/headers/miniapp" }
+reqwest = { package = "wx-rust-headers-reqwest", path = "../../../integrations/headers/reqwest", default-features = false }
+
+[dev-dependencies]
+# 独立引入上游客户端，防止用别名自证类型兼容。
+stock = { package = "reqwest", version = "0.13", default-features = false }
+tokio = { version = "1", features = ["macros", "net", "rt", "time", "io-util"] }
+
+[[bin]]
+name = "application"
+path = "main.rs"
+
+[[test]]
+name = "original"
+path = "../reqwest_original/tests/original.rs"

@@ -1,0 +1,28 @@
+[package]
+name = "wx-rust-headers-reqwest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+wx-rust-miniapp.workspace = true
+reqwest.workspace = true
+
+[features]
+default = ["reqwest/default"]
+default-tls = ["reqwest/default-tls"]
+http2 = ["reqwest/http2"]
+charset = ["reqwest/charset"]
+system-proxy = ["reqwest/system-proxy"]
+query = ["reqwest/query"]
+form = ["reqwest/form"]
+gzip = ["reqwest/gzip"]
+brotli = ["reqwest/brotli"]
+deflate = ["reqwest/deflate"]
+zstd = ["reqwest/zstd"]
+json = ["reqwest/json"]
+multipart = ["reqwest/multipart"]
+stream = ["reqwest/stream"]
+rustls = ["reqwest/rustls"]

@@ -1,0 +1,15 @@
+[package]
+name = "wx-rust-headers-common"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+wx-rust-miniapp.workspace = true
+wx-rust-common.workspace = true
+
+[features]
+redis = ["wx-rust-common/redis"]
+apache-multipart-experimental = ["wx-rust-common/apache-multipart-experimental"]

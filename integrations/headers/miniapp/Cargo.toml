@@ -1,0 +1,16 @@
+[package]
+name = "wx-rust-headers-miniapp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+wx-rust-miniapp.workspace = true
+wx-rust-common.workspace = true
+reqwest.workspace = true
+
+[features]
+sync = ["wx-rust-miniapp/sync"]
+apache-multipart-experimental = ["wx-rust-miniapp/apache-multipart-experimental"]

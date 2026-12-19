@@ -1,0 +1,19 @@
+# 单包应用起始清单，保存为 Cargo.toml。已有项目请保留自己的包信息和其他依赖。
+[workspace]
+
+[package]
+name = "wxrust-upload-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wx-rust-miniapp = { git = "https://github.com/easy-4-rust/WxRust", rev = "f6a52b99853c4bacd5e0799553d836d2705facef" }
+wx-rust-common = { git = "https://github.com/easy-4-rust/WxRust", rev = "f6a52b99853c4bacd5e0799553d836d2705facef" }
+reqwest = { version = "0.13", default-features = false }
+tokio = { version = "1", features = ["macros", "net", "rt", "time", "io-util"] }
+
+# 此项对整个应用的兼容依赖生效，保留上游 Reqwest 的 Request 类型。
+[patch.crates-io.http]
+git = "https://github.com/easy-4-rust/WxRust"
+rev = "f6a52b99853c4bacd5e0799553d836d2705facef"

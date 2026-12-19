@@ -153,10 +153,7 @@ impl WxMaServiceImpl {
         config: Arc<dyn WxMaConfig>,
         request_interceptors: Vec<crate::native::HttpRequestInterceptor>,
     ) -> Arc<Self> {
-        if request_interceptors.is_empty() {
-            return Self::new_arc(config);
-        }
-        Self::new_arc_with_interceptors(config, vec![crate::native::adapt(request_interceptors)])
+        Self::new_arc_with_interceptors(config, crate::native::adapt_chain(request_interceptors))
     }
 
     /// 使用 SDK 默认客户端和拦截器构建服务。header_names 为转换成 HeaderName 前的原始名称。

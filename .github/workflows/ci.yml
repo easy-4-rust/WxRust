@@ -55,6 +55,8 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo fmt --manifest-path tools/cargo_wxrust/Cargo.toml -- --check
+          cargo fmt --all --manifest-path integrations/headers/Cargo.toml -- --check
+          cargo fmt --manifest-path tools/compat/dependency_headers/Cargo.toml -- --check
 
   check:
     name: cargo check
@@ -142,6 +144,23 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
           CARGO_NET_GIT_FETCH_WITH_CLI: "true"
         run: cargo test --manifest-path tools/cargo_wxrust/Cargo.toml
+
+      - name: Dependency aliases and stock Reqwest starter with unchanged callbacks
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          app=$(mktemp -d)
+          mkdir "$app/src" "$app/tests"
+          cp integrations/headers/reqwest_app.toml "$app/Cargo.toml"
+          cp tools/compat/dependency_headers/main.rs "$app/src/main.rs"
+          cp tools/compat/reqwest_original/tests/original.rs "$app/tests/"
+          (cd "$app" && cargo build && cargo test --locked --offline)
+          cd tools/compat/dependency_headers
+          cargo build
+          cargo test --locked --offline
+          test ! -e .cargo
+          git diff --exit-code -- Cargo.toml
 
       # Gate: block_on 仅允许出现在 sync 门面文件（blocking.rs）内
       - name: block_on gate
