@@ -57,6 +57,7 @@ jobs:
           cargo fmt --manifest-path tools/cargo_wxrust/Cargo.toml -- --check
           cargo fmt --all --manifest-path integrations/headers/Cargo.toml -- --check
           cargo fmt --manifest-path tools/compat/dependency_headers/Cargo.toml -- --check
+          cargo fmt --manifest-path tools/compat/stock_headers/Cargo.toml -- --check
 
   check:
     name: cargo check
@@ -167,6 +168,19 @@ jobs:
           cd tools/compat/dependency_headers
           cargo build
           cargo test --locked --offline
+          test ! -e .cargo
+          git diff --exit-code -- Cargo.toml
+
+      - name: Stock Reqwest and HeaderMap without aliases or overrides
+        working-directory: tools/compat/stock_headers
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          cargo build
+          cargo tree --locked --offline --color never --prefix none --depth 1 -p stock-headers | grep -Ex 'reqwest v0\.13\.[0-9]+'
+          cargo tree --locked --offline --color never --prefix none --depth 1 -p reqwest | grep -Ex 'http v1\.[0-9]+\.[0-9]+'
+          cargo test --locked --offline
+          WXRUST_MINIAPP_UPLOAD_HEADER_NAMES='x-App-ID, X-APP-ID' cargo test --manifest-path ../reqwest_original/Cargo.toml --locked --offline --test original
           test ! -e .cargo
           git diff --exit-code -- Cargo.toml
 

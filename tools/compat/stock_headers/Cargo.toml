@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "stock-headers"
+version = "0.1.5"
+edition = "2024"
+publish = false
+
+[dependencies]
+wx-rust-common = { path = "../../../crates/wx-rust-common" }
+wx-rust-miniapp = { path = "../../../crates/wx-rust-miniapp" }
+reqwest = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "net", "rt", "time", "io-util"] }
+
+[[bin]]
+name = "stock-upload"
+path = "../dependency_headers/main.rs"

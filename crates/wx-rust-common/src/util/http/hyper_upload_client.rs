@@ -19,10 +19,12 @@ pub(super) struct HyperUploadClient {
     tls: Arc<rustls::ClientConfig>,
     proxies: Matcher,
     header_names: Arc<UploadHeaderNames>,
+    fallback: reqwest::header::HeaderMap<String>,
 }
 
 impl HyperUploadClient {
     pub(super) fn new(header_names: Arc<UploadHeaderNames>) -> Result<Self, &'static str> {
+        let fallback = UploadHeaderNames::environment()?;
         // 与 Reqwest 的 rustls 后端使用同一证书验证策略和进程加密提供方。
         let provider = rustls::crypto::CryptoProvider::get_default()
             .cloned()
@@ -44,6 +46,7 @@ impl HyperUploadClient {
             tls,
             proxies: Matcher::from_system(),
             header_names,
+            fallback,
         })
     }
 
@@ -64,7 +67,9 @@ impl HyperUploadClient {
         // URL 片段仅供客户端使用。沿用已校验的头和流式 Body，绕开 Reqwest 的默认头合并。
         request.url_mut().set_fragment(None);
         let mut request: Request<reqwest::Body> = request.try_into()?;
-        self.header_names.apply(&mut request, spellings).await?;
+        self.header_names
+            .apply(&mut request, spellings, &self.fallback)
+            .await?;
         let response = match self.proxies.intercept(request.uri()) {
             Some(proxy) => self.via_proxy(request, proxy).await?,
             None => self

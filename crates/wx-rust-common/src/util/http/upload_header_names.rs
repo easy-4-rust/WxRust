@@ -28,6 +28,32 @@ impl UploadHeaderNames {
         Ok(result)
     }
 
+    /// 只在自建上传连接池初始化时读取。部署配置不包含值，不修改应用的原始头表。
+    pub(super) fn environment() -> Result<HeaderMap<String>, &'static str> {
+        match std::env::var("WXRUST_MINIAPP_UPLOAD_HEADER_NAMES") {
+            Ok(names) => Self::parse_environment(&names),
+            Err(std::env::VarError::NotPresent) => Ok(HeaderMap::default()),
+            Err(std::env::VarError::NotUnicode(_)) => {
+                Err("invalid WXRUST_MINIAPP_UPLOAD_HEADER_NAMES")
+            }
+        }
+    }
+
+    fn parse_environment(names: &str) -> Result<HeaderMap<String>, &'static str> {
+        // 仅忽略逗号两侧的水平空白。换行、冒号及空项必须由 HeaderName 拒绝。
+        let names = names.trim_matches([' ', '\t']);
+        if names.is_empty() {
+            return Ok(HeaderMap::default());
+        }
+        let entries = names
+            .split(',')
+            .map(|s| s.trim_matches([' ', '\t']).to_owned())
+            .collect();
+        Self::new(entries)
+            .map(|config| config.names)
+            .map_err(|_| "invalid WXRUST_MINIAPP_UPLOAD_HEADER_NAMES")
+    }
+
     fn custom(key: &HeaderName) -> bool {
         !matches!(
             key.as_str(),
@@ -42,33 +68,53 @@ impl UploadHeaderNames {
         )
     }
 
-    pub(super) async fn apply(
+    fn spellings(
         &self,
-        request: &mut hyper::Request<reqwest::Body>,
+        headers: &HeaderMap,
         automatic: &HeaderMap<String>,
-    ) -> Result<(), WxErrorException> {
-        if self.names.is_empty() && automatic.is_empty() {
-            return Ok(());
-        }
+        fallback: &HeaderMap<String>,
+    ) -> Vec<String> {
         let mut names = Vec::new();
-        for key in request.headers().keys() {
+        for key in headers.keys() {
             // 已登记的拼写优先；仅按最终实际发送的值匹配，避免引入已删除的头。
             if let Some(first) = self.names.get(key) {
                 let mut spellings = self.names.get_all(key).iter();
-                for _ in request.headers().get_all(key) {
+                for _ in headers.get_all(key) {
                     names.push(spellings.next().unwrap_or(first).clone());
                 }
-            } else if Self::custom(key) {
+            } else if Self::custom(key) && automatic.contains_key(key) {
                 // 没有记录的尾部重复值由 Hyper 自行按标题式写入。
                 names.extend(
                     automatic
                         .get_all(key)
                         .iter()
-                        .take(request.headers().get_all(key).iter().count())
+                        .take(headers.get_all(key).iter().count())
                         .cloned(),
                 );
+            } else if let Some(first) = fallback.get(key) {
+                // 单个名称可复用于全部值。多个名称仅按最终数量完全匹配，删除后不猜测位置。
+                let values = headers.get_all(key).iter().count();
+                let spellings = fallback.get_all(key);
+                match spellings.iter().count() {
+                    1 => names.extend(std::iter::repeat_n(first.clone(), values)),
+                    n if n == values => names.extend(spellings.iter().cloned()),
+                    _ => {}
+                }
             }
         }
+        names
+    }
+
+    pub(super) async fn apply(
+        &self,
+        request: &mut hyper::Request<reqwest::Body>,
+        automatic: &HeaderMap<String>,
+        fallback: &HeaderMap<String>,
+    ) -> Result<(), WxErrorException> {
+        if self.names.is_empty() && automatic.is_empty() && fallback.is_empty() {
+            return Ok(());
+        }
+        let names = self.spellings(request.headers(), automatic, fallback);
         if names.is_empty() {
             return Ok(());
         }
@@ -126,6 +172,63 @@ impl UploadHeaderNames {
 #[cfg(test)]
 mod tests {
     use super::UploadHeaderNames;
+
+    #[test]
+    fn environment_validates_names_without_echoing_input() {
+        for raw in ["\t", "  ", ""] {
+            assert!(
+                UploadHeaderNames::parse_environment(raw)
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        for raw in ["X-Bad: secret", ",X-OK", "X-A,,X-B", "X-A,\r\nX-B", "中文"] {
+            assert_eq!(
+                UploadHeaderNames::parse_environment(raw).unwrap_err(),
+                "invalid WXRUST_MINIAPP_UPLOAD_HEADER_NAMES"
+            );
+        }
+        let reserved = UploadHeaderNames::parse_environment(
+            "host,Accept, User-Agent,Content-Type, TRANSFER-ENCODING,Content-Length,Connection,accept-encoding",
+        ).unwrap();
+        assert!(reserved.is_empty());
+    }
+
+    #[test]
+    fn only_unrecorded_names_with_matching_counts_use_fallback() {
+        use reqwest::header::{HeaderMap, HeaderValue};
+        let config = UploadHeaderNames::new(vec!["X-EXPLICIT".into()]).unwrap();
+        let fallback = UploadHeaderNames::parse_environment(
+            "x-Explicit,x-captured,x-App-ID, X-APP-ID,\tx-Other-ID, X-Not-Sent",
+        )
+        .unwrap();
+        let mut automatic = HeaderMap::default();
+        automatic.insert("x-captured", "X-CAPTURED".to_owned());
+        automatic.insert("x-explicit", "X-explicit".to_owned());
+        let mut headers = HeaderMap::new();
+        let value = HeaderValue::from_static("a");
+        headers.insert("x-explicit", value.clone());
+        headers.insert("x-captured", value.clone());
+        headers.insert("x-app-id", value.clone());
+        headers.insert("x-other-id", value.clone());
+        headers.append("x-other-id", value.clone());
+        assert_eq!(
+            config.spellings(&headers, &automatic, &fallback),
+            ["X-EXPLICIT", "X-CAPTURED", "x-Other-ID", "x-Other-ID"]
+        );
+        headers.append("x-app-id", value);
+        assert_eq!(
+            config.spellings(&headers, &automatic, &fallback),
+            [
+                "X-EXPLICIT",
+                "X-CAPTURED",
+                "x-App-ID",
+                "X-APP-ID",
+                "x-Other-ID",
+                "x-Other-ID"
+            ]
+        );
+    }
 
     #[test]
     fn rejects_invalid_names_before_parsing() {

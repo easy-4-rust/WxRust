@@ -156,6 +156,8 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 小程序上传保留原生 HeaderMap 头名
 
+保留 crates.io 原版 reqwest::Request 和 HeaderMap，且不使用依赖别名或补丁时，可在应用启动前通过环境变量 WXRUST_MINIAPP_UPLOAD_HEADER_NAMES 指定固定拼写，例如 `x-App-ID,X-APP-ID`。普通 cargo build 无需配置。原版头表已经归一化名称，SDK 无法自动还原任意拼写。详见[原版回调的部署设置](docs/verification/stock-headers-2026-12-19.md)。
+
 保留现有上传拦截器源码且不使用补丁时，在 Cargo.toml 的 dependencies 下选用[三个依赖别名](integrations/headers/dependencies.toml)，直接执行 cargo build。别名中的 reqwest::Request 是 SDK 请求视图，Client 仍为原版。请先查看[兼容范围与验证](docs/verification/dependency-headers-2026-12-19.md)。
 
 需要 crates.io 原版 Request 类型时，新项目可采用[预置根清单](integrations/headers/reqwest_app.toml)，其中已包含 http 补丁。
