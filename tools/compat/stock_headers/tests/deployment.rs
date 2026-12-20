@@ -44,6 +44,7 @@ async fn deployment() {
     let Ok(case) = std::env::var("WXRUST_TEST_UPLOAD_CASE") else {
         // 不在多线程测试进程中修改环境，也不在构建时提供头名。
         for (case, names) in [
+            ("native", None),
             ("unset", None),
             (
                 "configured",
@@ -72,9 +73,21 @@ async fn deployment() {
     };
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/upload", listener.local_addr().unwrap());
-    let hook: HttpRequestInterceptor = Arc::new(|req: &mut reqwest::Request| {
+    let native_only = case == "native";
+    let hook: HttpRequestInterceptor = Arc::new(move |req: &mut reqwest::Request| {
         let headers: &mut HeaderMap = req.headers_mut();
         headers.insert("x-Custom-ID", HeaderValue::from_static("42"));
+        if native_only {
+            // 两个同名值来自不同写法，移除中间值后仍需核验每一行。
+            headers.append("X-Custom-Id", HeaderValue::from_static("drop"));
+            let raw = ["X-CUSTOM", "-id"].concat();
+            headers.append(
+                HeaderName::from_bytes(raw.as_bytes()).unwrap(),
+                HeaderValue::from_static("43"),
+            );
+            headers.retain(|_, value| value != "drop");
+            return Ok(());
+        }
         req.set_upload_header("X-CAPtured", HeaderValue::from_static("before"))
     });
     let config = Arc::new(WxMaDefaultConfig::new("app", "secret"));
@@ -126,14 +139,27 @@ async fn deployment() {
                 assert_eq!(field("accept"), Some("*/*"));
             } else {
                 assert!(head.contains("\r\nUser-Agent: WxRust/0.1.5\r\n"));
-                assert!(head.contains("\r\nX-CAPtured: before\r\n"));
                 assert_eq!(field("accept"), None);
-                let name = if case == "unset" {
-                    "X-Custom-Id"
+                if native_only {
+                    assert_eq!(field("x-captured"), None);
+                    let lines: Vec<_> = head
+                        .lines()
+                        .filter(|line| {
+                            line.split_once(':')
+                                .is_some_and(|(name, _)| name.eq_ignore_ascii_case("x-custom-id"))
+                        })
+                        .collect();
+                    // 这是原版头表的对照组。仅按标题式输出，不代表已捕获原名。
+                    assert_eq!(lines, ["X-Custom-Id: 42", "X-Custom-Id: 43"]);
                 } else {
-                    "x-Custom-ID"
-                };
-                assert!(head.contains(&format!("\r\n{name}: 42\r\n")), "{head}");
+                    assert!(head.contains("\r\nX-CAPtured: before\r\n"));
+                    let name = if case == "unset" {
+                        "X-Custom-Id"
+                    } else {
+                        "x-Custom-ID"
+                    };
+                    assert!(head.contains(&format!("\r\n{name}: 42\r\n")), "{head}");
+                }
             }
             let boundary = field("content-type")
                 .unwrap()

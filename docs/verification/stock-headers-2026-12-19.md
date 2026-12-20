@@ -32,7 +32,7 @@ SDK 自建上传客户端在初始化时读取一次。修改部署设置后重�
 
 [Reqwest 的 headers_mut](https://docs.rs/reqwest/0.13.5/reqwest/struct.Request.html#method.headers_mut) 返回原版头表。[HeaderName](https://docs.rs/http/1.6.0/http/header/struct.HeaderName.html#method.as_str) 暴露小写名称。[Cargo](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section) 忽略依赖工作区的补丁。两个输入 x-Custom-ID 和 X-CUSTOM-id 配相同值，在拦截器返回时可得到完全相同的头表。仅凭最终请求无法恢复任意原始拼写。
 
-[独立项目](../../tools/compat/stock_headers/Cargo.toml)直接依赖原版 Reqwest。[隔离测试](../../tools/compat/stock_headers/tests/deployment.rs)在子进程中分别验证未设置、设置有效、设置非法和外部客户端四种情况。回环报文也覆盖中文字段、独立随机 boundary、WxRust 标识和默认不添加 Accept。
+[独立项目](../../tools/compat/stock_headers/Cargo.toml)直接依赖原版 Reqwest。[隔离测试](../../tools/compat/stock_headers/tests/deployment.rs)在子进程中分别验证纯原生写入、混用扩展且未设置、设置有效、设置非法和外部客户端五种情况。回环报文也覆盖中文字段、独立随机 boundary、WxRust 标识和默认不添加 Accept。
 
 ~~~sh
 cd tools/compat/stock_headers
@@ -43,3 +43,22 @@ cargo test --locked --offline
 ~~~
 
 在 CI 中另行复用[原版回调源码](../../tools/compat/reqwest_original/tests/original.rs)。不提供拼写时两行均为 X-App-Id，指定两个拼写后分别为 x-App-ID 和 X-APP-ID。测试只访问回环服务，真实微信业务验收按要求跳过。
+
+### 2026-12-20 无配置对照
+
+独立应用执行普通 `cargo build`，再用 `cargo tree -p reqwest --depth 1` 核实 Reqwest 0.13.5 直接使用注册表 http 1.6.0。SDK 内部另有用于请求视图的 http 副本，仅看到依赖树中存在该副本，不能证明原版请求使用了它。
+
+清除部署设置后，对照测试通过字符串写入 `x-Custom-ID: 42`，再追加一个待删除的值，最后从运行时字节构造 `X-CUSTOM-id: 43`。调用 `retain` 后，回环服务器实际收到以下两行。
+
+~~~http
+X-Custom-Id: 42
+X-Custom-Id: 43
+~~~
+
+这项对照检查值的顺序和当前默认拼写。要单独检验“能否自动保留原名”，可在未设置部署变量、未应用补丁的独立环境中，从仓库根目录执行以下命令。
+
+~~~sh
+cargo test --manifest-path tools/compat/reqwest_original/Cargo.toml --test original
+~~~
+
+此命令按每个值的原始大小写断言。在上述版本中该断言失败。若上游提供逐值原名，应重新执行此验收并更新对照组。真实微信验收仍未执行。
