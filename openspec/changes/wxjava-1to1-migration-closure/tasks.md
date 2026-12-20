@@ -119,6 +119,8 @@
 
 - [x] T041 验证原版 Reqwest 的信息丢失边界，提供不改源码的可选头名回退并验证原版客户端隔离。见[原版回调部署验收](../../../docs/verification/stock-headers-2026-12-19.md)。
 
+- [x] T042 通过一行函数属性自动捕获原版 HeaderMap 的头名，验证逐值拼写及客户端隔离。见[原版请求的函数属性验收](../../../docs/verification/attribute-headers-2026-12-20.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

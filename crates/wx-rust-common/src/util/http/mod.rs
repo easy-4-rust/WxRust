@@ -17,6 +17,7 @@ pub mod request_executor;
 pub mod request_http;
 pub mod simple_get_request_executor;
 pub mod simple_post_request_executor;
+mod upload_header_capture;
 mod upload_header_names;
 mod upload_request_ext;
 pub mod uri_util;
@@ -33,6 +34,8 @@ pub use request_executor::{RequestExecutor, ResponseHandler};
 pub use request_http::RequestHttp;
 pub use simple_get_request_executor::SimpleGetRequestExecutor;
 pub use simple_post_request_executor::SimplePostRequestExecutor;
+#[doc(hidden)]
+pub use upload_header_capture::{UploadHeaderCapture, UploadHeaderKey};
 pub use upload_header_names::UploadHeaderNames;
 #[doc(hidden)]
 pub use upload_request_ext::NativeCapture;

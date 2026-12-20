@@ -51,9 +51,10 @@ echo ""
 echo "--- Per-crate packaging validation ---"
 # Independent crates (no unpublished internal deps): full dry-run
 # Dependent crates: package --list (chicken-and-egg: dry-run needs deps on crates.io)
-INDEPENDENT_CRATES=("wx-rust-common" "wx-rust")
+INDEPENDENT_CRATES=("wx-rust-upload-macros" "wx-rust-common" "wx-rust")
 ALL_CRATES=(
   wx-rust-common
+  wx-rust-upload-macros
   wx-rust-aispeech
   wx-rust-channel
   wx-rust-store

@@ -2,7 +2,7 @@
 # publish-order.sh -- Determine and verify the correct publish order for WxRust crates.
 #
 # Strategy:
-#   - Layer-0 crate (wx-rust-common): full `cargo publish --dry-run`
+#   - Layer-0 crates (wx-rust-common, wx-rust-upload-macros): full `cargo publish --dry-run`
 #   - Layer-1/2 crates (depend on unpublished internals): `cargo package --list` to
 #     validate packaging; full dry-run only succeeds after prior crates reach crates.io
 #   - Layer-3 crate (wx-rust, no internal deps): full `cargo publish --dry-run`
@@ -17,13 +17,14 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 # ── Dependency-sorted publish order ──────────────────────────────────────────
 # Layer 0: no internal deps
-# Layer 1: depends only on wx-rust-common
+# Layer 1: depends on Layer 0
 # Layer 2: depends on layer-1 crates
 # Layer 3: umbrella crate (no deps)
 CRATES=(
   # Layer 0 -- foundation
   wx-rust-common
-  # Layer 1 -- leaf modules (depend only on common)
+  wx-rust-upload-macros
+  # Layer 1 -- leaf modules (depend on Layer 0)
   wx-rust-aispeech
   wx-rust-channel
   wx-rust-store
@@ -39,7 +40,7 @@ CRATES=(
 )
 
 # Layer-0 and Layer-3 crates have no unpublished internal deps -> full dry-run works.
-INDEPENDENT_CRATES=("wx-rust-common" "wx-rust")
+INDEPENDENT_CRATES=("wx-rust-upload-macros" "wx-rust-common" "wx-rust")
 
 TOTAL=${#CRATES[@]}
 PASSED=0
@@ -136,13 +137,14 @@ if [[ "$HAS_DEP_CRATES" == "true" ]]; then
   echo " CHICKEN-AND-EGG NOTE"
   echo "=========================================="
   echo ""
-  echo "Crates marked 'full dry-run blocked' depend on wx-rust-common,"
-  echo "which is not yet on crates.io. Once wx-rust-common is published,"
+  echo "Crates marked 'full dry-run blocked' depend on Layer 0."
+  echo "Once wx-rust-common and wx-rust-upload-macros are published,"
   echo "re-run with --full to validate all crates end-to-end."
   echo ""
   echo "Real publish sequence:"
   echo ""
   echo "  cargo publish -p wx-rust-common && sleep 30"
+  echo "  cargo publish -p wx-rust-upload-macros && sleep 30"
   for crate in "${CRATES[@]}"; do
     if ! is_independent "$crate"; then
       echo "  cargo publish -p $crate && sleep 30"

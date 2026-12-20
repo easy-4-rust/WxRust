@@ -20,6 +20,7 @@ categories = ["api-bindings", "web-programming"]
 
 [workspace.dependencies]
 # 内部 crate 统一声明（version + path）：本地构建走 path，publish 时携带 crates.io 版本号
+wx-rust-upload-macros = { version = "0.1.5", path = "crates/wx-rust-upload-macros" }
 wx-rust-common = { version = "0.1.5", path = "crates/wx-rust-common" }
 wx-rust-mp = { version = "0.1.5", path = "crates/wx-rust-mp" }
 wx-rust-miniapp = { version = "0.1.5", path = "crates/wx-rust-miniapp" }

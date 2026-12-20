@@ -322,3 +322,14 @@ SDK MUST 支持在没有补丁、依赖别名、请求视图或额外工具的�
 #### Scenario: 无效设置及客户端隔离
 - **WHEN** 配置含非法头名或头值
 - **THEN** SDK 自建上传在发送前拒绝且不回显输入，外部注入的 Reqwest 客户端不读取此配置
+
+### Requirement: 原版请求的函数属性捕获
+SDK MUST 提供一行可选的函数属性，直接使用 crates.io 的 reqwest::Request 和 HeaderMap，保留原函数体和服务入口。普通 cargo build 无需头名环境变量、依赖别名、额外工具或 Cargo 补丁。未使用属性的调用保持原行为。
+
+#### Scenario: 写入前取得名称
+- **WHEN** 标注的函数在原生 headers_mut() 或其直接局部借用上使用 insert、append 和 retain，头名来自字符串或可见的 HeaderName::from_bytes 构造
+- **THEN** 自建上传按存活值逐个保留拼写，动态输入只求值一次，不因同名头值相同而错配，未暴露原名的外部 HeaderName 不猜测
+
+#### Scenario: 请求与传输隔离
+- **WHEN** 回调还操作其他请求或使用注入客户端
+- **THEN** 只采集当前自建上传请求，保留原生方法返回值、中文字段、独立随机边界、真实 WxRust 标识和默认不添加 Accept 的行为，注入客户端仍走 Reqwest

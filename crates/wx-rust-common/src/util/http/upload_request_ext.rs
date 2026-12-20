@@ -48,7 +48,6 @@ fn write_header(
 ) -> Result<(), WxErrorException> {
     let key = HeaderName::from_bytes(name.as_bytes())
         .map_err(|_| WxErrorException::Http("invalid upload header name".into()))?;
-    let owner = std::ptr::from_ref(request).addr();
     let headers = request.headers_mut();
     let invalid = |_| WxErrorException::Http("too many upload headers".into());
     if append {
@@ -56,7 +55,30 @@ fn write_header(
     } else {
         headers.try_insert(key.clone(), value).map_err(invalid)?;
     }
-    // 普通 Reqwest 请求不在收集作用域内，只执行上面的标准写入。
+    record(headers, key, name, append)
+}
+
+pub(super) fn owns(headers: &HeaderMap) -> bool {
+    SPELLINGS
+        .try_with(|(current, _)| *current == std::ptr::from_ref(headers).addr())
+        .unwrap_or(false)
+}
+
+pub(super) fn with_names(headers: &HeaderMap, edit: impl FnOnce(&mut HeaderMap<String>)) {
+    if owns(headers) {
+        SPELLINGS.with(|(_, state)| edit(&mut state.borrow_mut()));
+    }
+}
+
+pub(super) fn record(
+    headers: &HeaderMap,
+    key: HeaderName,
+    name: &str,
+    append: bool,
+) -> Result<(), WxErrorException> {
+    let invalid = |_| WxErrorException::Http("too many upload headers".into());
+    let owner = std::ptr::from_ref(headers).addr();
+    // 普通 Reqwest 请求不在收集作用域内，只执行标准写入。
     SPELLINGS
         .try_with(|(current, state)| {
             // 拦截器可能同时构建其他请求。地址只用于本次同步调用内比较，不保存或解引用。
@@ -122,7 +144,7 @@ pub(super) fn capture(
     request.headers_mut().wxrust_begin_capture();
     let result = SPELLINGS.sync_scope(
         (
-            std::ptr::from_ref(request).addr(),
+            std::ptr::from_ref(request.headers()).addr(),
             RefCell::new(HeaderMap::default()),
         ),
         || {

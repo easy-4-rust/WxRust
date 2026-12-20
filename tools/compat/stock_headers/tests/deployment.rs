@@ -39,12 +39,68 @@ fn stock_header_map_cannot_distinguish_two_spellings() {
     );
 }
 
+// 函数体只使用原版类型。相同值删除后仍应按位置匹配，不能通过值反查拼写。
+#[wx_rust_miniapp::preserve_upload_headers]
+fn interceptor(raw: String, opaque: HeaderName) -> HttpRequestInterceptor {
+    let mut calls = 0;
+    let key = HeaderName::from_bytes({
+        calls += 1;
+        raw.as_bytes()
+    })
+    .unwrap();
+    assert_eq!(calls, 1);
+    Arc::new(move |request: &mut reqwest::Request| {
+        let value = HeaderValue::from_static("42");
+        let mut other =
+            reqwest::Request::new(reqwest::Method::POST, "http://localhost/".parse().unwrap());
+        request.headers_mut().insert("X-CUSTOM-ID", value.clone());
+        let headers: &mut HeaderMap = request.headers_mut();
+        let before = headers.insert("x-custom-id", value.clone());
+        assert_eq!(before.unwrap(), "42");
+        let added = headers.append(key.clone(), value.clone());
+        assert!(added);
+        headers.append("x-Custom-id", value.clone());
+        headers.append("X-CUSTOM-id", value.clone());
+        let mut index = 0;
+        headers.retain(|name, _| {
+            if name == "x-custom-id" {
+                index += 1;
+                return index % 2 == 0;
+            }
+            true
+        });
+        headers
+            .try_insert(
+                HeaderName::from_bytes(b"x-More-ID").unwrap(),
+                headers["x-custom-id"].clone(),
+            )
+            .unwrap();
+        headers.try_append("X-MORE-ID", value.clone()).unwrap();
+        let previous = HeaderName::from_bytes(b"x-OPAQUE-ID").unwrap();
+        headers.insert(&previous, value.clone());
+        for previous in [&previous, &opaque] {
+            headers.insert(previous, value.clone());
+        }
+        let write_other = |req: &mut reqwest::Request| {
+            req.headers_mut().insert("x-custom-ID", value);
+        };
+        write_other(&mut other);
+        #[cfg(any())]
+        headers.insert("X-Disabled", disabled_value());
+        let mut unrelated = std::collections::HashMap::new();
+        unrelated.insert("x-custom-id", 1);
+        assert_eq!(unrelated.len(), 1);
+        Ok(())
+    })
+}
+
 #[tokio::test]
 async fn deployment() {
     let Ok(case) = std::env::var("WXRUST_TEST_UPLOAD_CASE") else {
         // 不在多线程测试进程中修改环境，也不在构建时提供头名。
         for (case, names) in [
             ("native", None),
+            ("attribute", None),
             ("unset", None),
             (
                 "configured",
@@ -90,6 +146,14 @@ async fn deployment() {
         }
         req.set_upload_header("X-CAPtured", HeaderValue::from_static("before"))
     });
+    let hook = if case == "attribute" || case == "injected" {
+        interceptor(
+            ["x-Custom", "-ID"].concat(),
+            HeaderName::from_bytes(b"X-OPAQUE-id").unwrap(),
+        )
+    } else {
+        hook
+    };
     let config = Arc::new(WxMaDefaultConfig::new("app", "secret"));
     let service = if case == "injected" {
         let client = reqwest::Client::builder()
@@ -140,7 +204,7 @@ async fn deployment() {
             } else {
                 assert!(head.contains("\r\nUser-Agent: WxRust/0.1.5\r\n"));
                 assert_eq!(field("accept"), None);
-                if native_only {
+                if native_only || case == "attribute" {
                     assert_eq!(field("x-captured"), None);
                     let lines: Vec<_> = head
                         .lines()
@@ -149,8 +213,14 @@ async fn deployment() {
                                 .is_some_and(|(name, _)| name.eq_ignore_ascii_case("x-custom-id"))
                         })
                         .collect();
-                    // 这是原版头表的对照组。仅按标题式输出，不代表已捕获原名。
-                    assert_eq!(lines, ["X-Custom-Id: 42", "X-Custom-Id: 43"]);
+                    if native_only {
+                        // 这是原版头表的对照组。仅按标题式输出，不代表已捕获原名。
+                        assert_eq!(lines, ["X-Custom-Id: 42", "X-Custom-Id: 43"]);
+                    } else {
+                        assert_eq!(lines, ["x-Custom-ID: 42", "X-CUSTOM-id: 42"]);
+                        assert!(head.contains("\r\nx-More-ID: 42\r\nX-MORE-ID: 42\r\n"));
+                        assert!(head.contains("\r\nX-Opaque-Id: 42\r\n"));
+                    }
                 } else {
                     assert!(head.contains("\r\nX-CAPtured: before\r\n"));
                     let name = if case == "unset" {

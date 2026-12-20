@@ -157,7 +157,9 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
-To use the crates.io Request and HeaderMap without aliases or patches, set WXRUST_MINIAPP_UPLOAD_HEADER_NAMES before starting the application, for example `x-App-ID,X-APP-ID`. A plain cargo build needs no extra setup. The original map normalizes names, so the SDK needs the desired spellings for this option. See [runtime configuration and limits](docs/verification/stock-headers-2026-12-19.md).
+Add `#[wx_rust_miniapp::preserve_upload_headers]` to the function that creates your interceptor. This captures custom names at supported writes while keeping the original crates.io Request, HeaderMap and function body. Run a normal cargo build without a header environment variable, aliases, tools or patches. See the [attribute example and limits](docs/verification/attribute-headers-2026-12-20.md).
+
+If you cannot add the attribute, set WXRUST_MINIAPP_UPLOAD_HEADER_NAMES before starting the application, for example `x-App-ID,X-APP-ID`. A plain cargo build needs no extra setup. The original map normalizes names, so the SDK needs the desired spellings for this option. See [runtime configuration and limits](docs/verification/stock-headers-2026-12-19.md).
 
 To keep existing upload callback source without using a patch, choose the [three Cargo aliases](integrations/headers/dependencies.toml) under dependencies and run cargo build. The aliased reqwest::Request is an SDK request view. Client remains the upstream type. Check [scope and verification](docs/verification/dependency-headers-2026-12-19.md) before switching.
 

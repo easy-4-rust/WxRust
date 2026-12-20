@@ -6,6 +6,10 @@
 
 #![forbid(unsafe_code)]
 
+#[doc(hidden)]
+pub use wx_rust_common::util::http::UploadHeaderCapture as __UploadHeaderCapture;
+pub use wx_rust_upload_macros::preserve_upload_headers;
+
 pub mod api;
 pub mod bean;
 pub mod builder;
