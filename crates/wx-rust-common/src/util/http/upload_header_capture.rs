@@ -1,6 +1,7 @@
 //! 函数属性展开时使用的原生头表操作。仅在当前自建上传的同步回调内记录。
+use super::upload_header_origins;
 use super::upload_request_ext::{owns, record, with_names};
-use http::header::{HeaderMap, HeaderName, HeaderValue};
+use http::header::{HeaderMap, HeaderName, HeaderValue, InvalidHeaderName};
 use std::collections::HashMap;
 
 /// 对应 Java: BasicHeader#getName。区分字符串原名和已归一化的键。
@@ -24,7 +25,8 @@ impl UploadHeaderKey for HeaderName {
         let name = raw
             .filter(|bytes| bytes.eq_ignore_ascii_case(self.as_str().as_bytes()))
             .and_then(|bytes| std::str::from_utf8(bytes).ok())
-            .map(str::to_owned);
+            .map(str::to_owned)
+            .or_else(|| upload_header_origins::lookup(self));
         Some((self.clone(), name))
     }
 }
@@ -40,6 +42,22 @@ impl UploadHeaderKey for &HeaderName {
 pub struct UploadHeaderCapture;
 
 impl UploadHeaderCapture {
+    /// 使用原始字节调用原生解析器一次，成功后关联拼写，失败时原样返回错误。
+    pub fn parse_bytes(
+        raw: &[u8],
+        parse: fn(&[u8]) -> Result<HeaderName, InvalidHeaderName>,
+    ) -> Result<HeaderName, InvalidHeaderName> {
+        parse(raw).map(|key| upload_header_origins::remember(raw, key))
+    }
+
+    /// 传递原始字符串并保留原生解析接口的返回类型。
+    pub fn parse_text(
+        raw: &str,
+        parse: fn(&str) -> Result<HeaderName, InvalidHeaderName>,
+    ) -> Result<HeaderName, InvalidHeaderName> {
+        parse(raw).map(|key| upload_header_origins::remember(raw.as_bytes(), key))
+    }
+
     /// 执行原生写入并原样返回结果。只有写入成功且原名验证通过时才更新记录。
     pub fn write<K: UploadHeaderKey + http::header::IntoHeaderName, R>(
         headers: &mut HeaderMap,
@@ -58,7 +76,8 @@ impl UploadHeaderCapture {
             // 未知来源的覆盖写入使旧记录失效，追加则保留已有值的位置。
             let reset = match spelling {
                 Some(name) => record(headers, normalized.clone(), &name, append).is_err(),
-                None => !append,
+                // remove/clear 可由未标注代码执行；追加后只有一个值表示旧记录已失效。
+                None => !append || headers.get_all(&normalized).iter().nth(1).is_none(),
             };
             if reset {
                 with_names(headers, |names| {

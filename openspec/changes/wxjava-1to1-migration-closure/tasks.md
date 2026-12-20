@@ -121,6 +121,8 @@
 
 - [x] T042 通过一行函数属性自动捕获原版 HeaderMap 的头名，验证逐值拼写及客户端隔离。见[原版请求的函数属性验收](../../../docs/verification/attribute-headers-2026-12-20.md)。
 
+- [x] T043 验证原版 HeaderName 的跨函数和跨线程捕获、同名键隔离、有界回退及客户端兼容性。见[跨函数拼写验收](../../../docs/verification/cross-function-headers-2026-12-20.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

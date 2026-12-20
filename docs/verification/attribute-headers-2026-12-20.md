@@ -27,7 +27,7 @@ fn upload_hook(name: &str) -> HttpRequestInterceptor {
 
 - 属性只处理标注函数内直接可见的语法，包括内联闭包。支持 Request 参数的 `headers_mut()` 及其直接局部借用上的 `insert`、`append`、`try_insert`、`try_append` 和 `retain`。实际写入、返回值和保留条件仍由原生 HeaderMap 决定。
 - 可使用字符串键，或直接使用 `HeaderName::from_bytes(...)` 配合 `?`、`unwrap()`、`expect(...)`。构造表达式可放在写入处或同函数的不可变局部绑定中，支持按值、借用或 `key.clone()` 写入。动态字节只求值一次。
-- 在属性范围外构造并传入的 HeaderName 已经归一化，无法推断任意原名。其他函数、宏内部、类型别名、复杂数据流以及 entry、extend 等操作不保证捕获。避免在同一键上混用无法追踪的写入。未使用属性时沿用[原版回调的部署设置](stock-headers-2026-12-19.md)。
+- 其他函数构造的键可通过[跨函数捕获](cross-function-headers-2026-12-20.md)传递拼写。未标注的构造点、宏内部、类型别名、复杂数据流以及 entry、extend 等操作不保证捕获。避免在同一键上混用无法追踪的写入。未使用属性时沿用[原版回调的部署设置](stock-headers-2026-12-19.md)。
 - 服务显式登记优先，其次为捕获到的拼写，最后才使用可选的环境设置。只对当前自建上传记录名称。注入客户端仍走 Reqwest，其发出的头名格式由该客户端决定。
 
 ## 验证

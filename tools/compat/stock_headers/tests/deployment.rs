@@ -39,9 +39,58 @@ fn stock_header_map_cannot_distinguish_two_spellings() {
     );
 }
 
+// 一个模块属性同时覆盖构造、传参和写入，函数签名仍是原版类型。
+#[wx_rust_miniapp::preserve_upload_headers]
+mod helpers {
+    use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+    use std::str::FromStr;
+
+    pub(super) struct Factory;
+    impl Factory {
+        pub(super) fn pair(raw: &str) -> [HeaderName; 2] {
+            [
+                HeaderName::from_str(raw).unwrap(),
+                format!("{}-ID", "x-MODULE").parse::<HeaderName>().unwrap(),
+            ]
+        }
+    }
+
+    pub(super) fn unrelated(mut headers: HeaderMap) -> HeaderMap {
+        headers.insert("x-Module-ID", HeaderValue::from_static("local"));
+        headers
+    }
+
+    pub(super) fn apply(headers: &mut HeaderMap, keys: &[HeaderName; 2]) {
+        headers.insert(&keys[0], HeaderValue::from_static("one"));
+        headers.append(keys[1].clone(), HeaderValue::from_static("two"));
+    }
+}
+
+#[wx_rust_miniapp::preserve_upload_headers]
+fn make_key(raw: &str) -> Result<HeaderName, reqwest::header::InvalidHeaderName> {
+    let mut calls = 0;
+    let result = HeaderName::from_bytes({
+        calls += 1;
+        raw.as_bytes()
+    });
+    assert_eq!(calls, 1);
+    result
+}
+
 // 函数体只使用原版类型。相同值删除后仍应按位置匹配，不能通过值反查拼写。
 #[wx_rust_miniapp::preserve_upload_headers]
-fn interceptor(raw: String, opaque: HeaderName) -> HttpRequestInterceptor {
+fn interceptor(unknown: HeaderName, raw: String, opaque: HeaderName) -> HttpRequestInterceptor {
+    assert!(make_key("X-Bad: secret").is_err());
+    let a = std::thread::spawn(|| make_key("x-Factory-ID").unwrap());
+    let b = std::thread::spawn(|| make_key("X-FACTORY-id").unwrap());
+    let (a, b) = (a.join().unwrap(), b.join().unwrap());
+    fn nested(raw: &[u8]) -> HeaderName {
+        HeaderName::from_bytes(raw).unwrap()
+    }
+    let inner = nested(b"x-Inner-ID");
+    let pair = helpers::Factory::pair("X-Module-id");
+    assert_eq!(helpers::unrelated(HeaderMap::new())["x-module-id"], "local");
+    assert_eq!(a, b);
     let mut calls = 0;
     let key = HeaderName::from_bytes({
         calls += 1;
@@ -61,13 +110,16 @@ fn interceptor(raw: String, opaque: HeaderName) -> HttpRequestInterceptor {
         assert!(added);
         headers.append("x-Custom-id", value.clone());
         headers.append("X-CUSTOM-id", value.clone());
+        headers.insert(b.clone(), value.clone());
+        headers.append(&a, HeaderValue::from_static("drop"));
+        headers.append(&a, value.clone());
         let mut index = 0;
-        headers.retain(|name, _| {
+        headers.retain(|name, value| {
             if name == "x-custom-id" {
                 index += 1;
                 return index % 2 == 0;
             }
-            true
+            value != "drop"
         });
         headers
             .try_insert(
@@ -76,11 +128,20 @@ fn interceptor(raw: String, opaque: HeaderName) -> HttpRequestInterceptor {
             )
             .unwrap();
         headers.try_append("X-MORE-ID", value.clone()).unwrap();
+        headers.insert(inner.clone(), value.clone());
         let previous = HeaderName::from_bytes(b"x-OPAQUE-ID").unwrap();
         headers.insert(&previous, value.clone());
         for previous in [&previous, &opaque] {
             headers.insert(previous, value.clone());
         }
+        let previous = make_key("x-OPAQUE-ID").unwrap();
+        headers.insert(&previous, value.clone());
+        for previous in [&previous, &opaque] {
+            headers.remove("x-opaque-id");
+            headers.append(previous, value.clone());
+        }
+        headers.append(&unknown, value.clone());
+        helpers::apply(headers, &pair);
         let write_other = |req: &mut reqwest::Request| {
             req.headers_mut().insert("x-custom-ID", value);
         };
@@ -130,6 +191,8 @@ async fn deployment() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/upload", listener.local_addr().unwrap());
     let native_only = case == "native";
+    // 在属性外独立构造的同名键不能命中其他请求的记录。
+    let unknown = HeaderName::from_bytes(b"X-factory-Id").unwrap();
     let hook: HttpRequestInterceptor = Arc::new(move |req: &mut reqwest::Request| {
         let headers: &mut HeaderMap = req.headers_mut();
         headers.insert("x-Custom-ID", HeaderValue::from_static("42"));
@@ -148,6 +211,7 @@ async fn deployment() {
     });
     let hook = if case == "attribute" || case == "injected" {
         interceptor(
+            unknown,
             ["x-Custom", "-ID"].concat(),
             HeaderName::from_bytes(b"X-OPAQUE-id").unwrap(),
         )
@@ -200,6 +264,7 @@ async fn deployment() {
             assert_eq!(field("x-custom-id"), Some("42"));
             if case == "injected" {
                 assert_eq!(field("user-agent"), Some("external"));
+                assert_eq!(field("x-module-id"), Some("one"));
                 assert_eq!(field("accept"), Some("*/*"));
             } else {
                 assert!(head.contains("\r\nUser-Agent: WxRust/0.1.5\r\n"));
@@ -220,6 +285,16 @@ async fn deployment() {
                         assert_eq!(lines, ["x-Custom-ID: 42", "X-CUSTOM-id: 42"]);
                         assert!(head.contains("\r\nx-More-ID: 42\r\nX-MORE-ID: 42\r\n"));
                         assert!(head.contains("\r\nX-Opaque-Id: 42\r\n"));
+                        assert!(head.contains("\r\nX-Module-id: one\r\nx-MODULE-ID: two\r\n"));
+                        assert!(head.contains("\r\nx-Inner-ID: 42\r\n"));
+                        let fields: Vec<_> = head
+                            .lines()
+                            .filter(|line| line.to_ascii_lowercase().starts_with("x-factory-id:"))
+                            .collect();
+                        assert_eq!(
+                            fields,
+                            ["X-FACTORY-id: 42", "x-Factory-ID: 42", "X-Factory-Id: 42"]
+                        );
                     }
                 } else {
                     assert!(head.contains("\r\nX-CAPtured: before\r\n"));

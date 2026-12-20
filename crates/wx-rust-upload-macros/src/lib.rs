@@ -4,13 +4,14 @@ use proc_macro2::{Ident, Span};
 use quote::{format_ident, quote};
 use std::collections::HashMap;
 use syn::visit_mut::{self, VisitMut};
-use syn::{Block, Expr, ExprClosure, ItemFn, Pat, Stmt, parse_macro_input, parse_quote};
+use syn::{Block, Expr, ExprClosure, Item, Pat, Stmt, parse_macro_input, parse_quote};
 
-/// 标注创建拦截器的函数，返回自动记录原生写入拼写的函数。无需属性参数。
+/// 标注构造头名及写入头表的函数、impl 或共同的内联模块。无需属性参数。
 ///
 /// 支持直接操作 headers_mut() 或其局部借用的 insert、append、try_insert、
-/// try_append 和 retain。通过 HeaderName::from_bytes 构造时，构造表达式
-/// 或直接持有结果的不可变局部变量也需位于该函数中。
+/// try_append 和 retain。支持跨函数传递、克隆通过 HeaderName::from_bytes、
+/// HeaderName::from_str 或 parse::<HeaderName>() 创建的自定义键。
+/// 构造点未标注、名称存储不可区分或记录已淘汰时，沿用原有回退。
 #[proc_macro_attribute]
 pub fn preserve_upload_headers(args: TokenStream, item: TokenStream) -> TokenStream {
     if !args.is_empty() {
@@ -18,15 +19,114 @@ pub fn preserve_upload_headers(args: TokenStream, item: TokenStream) -> TokenStr
             .to_compile_error()
             .into();
     }
-    let mut function = parse_macro_input!(item as ItemFn);
+    let mut item = parse_macro_input!(item as Item);
+    if !instrument_item(&mut item) {
+        return syn::Error::new_spanned(item, "请标注函数、impl 或包含函数定义的内联模块")
+            .to_compile_error()
+            .into();
+    }
+    quote!(#item).into()
+}
+
+// 已显式标注的子项由自身属性展开，避免再次处理。
+fn annotated(attrs: &[syn::Attribute]) -> bool {
+    attrs.iter().any(|a| {
+        a.path()
+            .segments
+            .last()
+            .is_some_and(|s| s.ident == "preserve_upload_headers")
+    })
+}
+
+fn instrument_item(item: &mut Item) -> bool {
+    match item {
+        Item::Fn(f) if !annotated(&f.attrs) => instrument(&mut f.sig, &mut f.block),
+        Item::Impl(block) if !annotated(&block.attrs) => {
+            for member in &mut block.items {
+                if let syn::ImplItem::Fn(method) = member
+                    && !annotated(&method.attrs)
+                {
+                    instrument(&mut method.sig, &mut method.block);
+                }
+            }
+        }
+        Item::Mod(module) if !annotated(&module.attrs) => {
+            let Some((_, items)) = &mut module.content else {
+                return false;
+            };
+            for child in items {
+                instrument_item(child);
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
+fn instrument(sig: &mut syn::Signature, block: &mut Block) {
     let mut capture = Capture::default();
-    for input in &mut function.sig.inputs {
+    for input in &mut sig.inputs {
         if let syn::FnArg::Typed(arg) = input {
             capture.argument(&mut arg.pat, Some(&arg.ty));
         }
     }
-    capture.visit_block_mut(&mut function.block);
-    quote!(#function).into()
+    // 先保留原有局部字节关联，再处理可能流向其他函数的构造表达式。
+    capture.visit_block_mut(block);
+    Constructors.visit_block_mut(block);
+}
+
+/// 关联原生构造结果与原名。对应 Java: BasicHeader#getName。
+struct Constructors;
+
+impl VisitMut for Constructors {
+    fn visit_item_mut(&mut self, _: &mut Item) {
+        // 嵌套声明已在第一遍用独立作用域展开。
+    }
+
+    fn visit_expr_mut(&mut self, expr: &mut Expr) {
+        visit_mut::visit_expr_mut(self, expr);
+        let capture = quote!(::wx_rust_miniapp::__UploadHeaderCapture);
+        match expr {
+            Expr::Call(call) if call.args.len() == 1 => {
+                let Expr::Path(path) = &*call.func else {
+                    return;
+                };
+                let mut parts = path.path.segments.iter().rev();
+                let Some(method) = parts.next() else { return };
+                if !parts.next().is_some_and(|s| s.ident == "HeaderName") {
+                    return;
+                }
+                let parser = if method.ident == "from_bytes" {
+                    quote!(parse_bytes)
+                } else if method.ident == "from_str" {
+                    quote!(parse_text)
+                } else {
+                    return;
+                };
+                let attrs = &call.attrs;
+                let input = &call.args[0];
+                *expr = parse_quote!(#(#attrs)* #capture::#parser(#input, #path));
+            }
+            Expr::MethodCall(call) if call.method == "parse" && call.args.is_empty() => {
+                let Some(args) = &call.turbofish else { return };
+                let Some(syn::GenericArgument::Type(syn::Type::Path(ty))) = args.args.first()
+                else {
+                    return;
+                };
+                if ty
+                    .path
+                    .segments
+                    .last()
+                    .is_some_and(|s| s.ident == "HeaderName")
+                {
+                    let attrs = &call.attrs;
+                    let input = &call.receiver;
+                    *expr = parse_quote!(#(#attrs)* #capture::parse_text(&(#input), |s| s.parse::<#ty>()));
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// 仅在标注函数内跟踪局部借用和原始字节。对应 Java: HttpRequest#setHeader / addHeader。
@@ -93,6 +193,7 @@ impl Capture {
             Pat::Type(typed) => Some(typed.ty.as_ref()),
             _ => ty,
         };
+        let mutable_ref = matches!(ty, Some(syn::Type::Reference(r)) if r.mutability.is_some());
         let ty = match ty {
             Some(syn::Type::Reference(r)) => Some(r.elem.as_ref()),
             _ => ty,
@@ -103,7 +204,7 @@ impl Capture {
                 if let Some(last) = path.path.segments.last() {
                     if last.ident == "Request" {
                         self.requests.push(arg);
-                    } else if last.ident == "HeaderMap" {
+                    } else if mutable_ref && last.ident == "HeaderMap" {
                         self.maps.push(arg);
                     }
                 }
@@ -212,7 +313,10 @@ impl VisitMut for Capture {
                     }
                     scope.local(local, &mut block.stmts);
                 }
-                Stmt::Item(_) => {}
+                Stmt::Item(item) => {
+                    // 局部工厂沿用外层属性，但使用独立的参数和局部变量表。
+                    instrument_item(item);
+                }
                 _ => scope.visit_stmt_mut(&mut stmt),
             }
             block.stmts.push(stmt);
