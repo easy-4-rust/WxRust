@@ -12,6 +12,12 @@ use wx_rust_miniapp::api::WxMaService;
 use wx_rust_miniapp::api::r#impl::WxMaServiceImpl;
 use wx_rust_miniapp::config::r#impl::WxMaDefaultConfig;
 
+wx_rust_miniapp::upload_modules! {
+    mod unmarked;
+    #[cfg_attr(all(), path = "unmarked/extra.rs")]
+    mod extra;
+}
+
 const NAMES: &str = "WXRUST_MINIAPP_UPLOAD_HEADER_NAMES";
 
 #[test]
@@ -88,6 +94,10 @@ fn interceptor(unknown: HeaderName, raw: String, opaque: HeaderName) -> HttpRequ
         HeaderName::from_bytes(raw).unwrap()
     }
     let inner = nested(b"x-Inner-ID");
+    let files = std::thread::spawn(|| unmarked::keys("x-File-ID"))
+        .join()
+        .unwrap();
+    let other_key = extra::another_key();
     let pair = helpers::Factory::pair("X-Module-id");
     assert_eq!(helpers::unrelated(HeaderMap::new())["x-module-id"], "local");
     assert_eq!(a, b);
@@ -142,6 +152,8 @@ fn interceptor(unknown: HeaderName, raw: String, opaque: HeaderName) -> HttpRequ
         }
         headers.append(&unknown, value.clone());
         helpers::apply(headers, &pair);
+        unmarked::writer::write(headers, &files);
+        headers.insert(&other_key, HeaderValue::from_static("external"));
         let write_other = |req: &mut reqwest::Request| {
             req.headers_mut().insert("x-custom-ID", value);
         };
@@ -265,6 +277,7 @@ async fn deployment() {
             if case == "injected" {
                 assert_eq!(field("user-agent"), Some("external"));
                 assert_eq!(field("x-module-id"), Some("one"));
+                assert_eq!(field("x-file-id"), Some("one"));
                 assert_eq!(field("accept"), Some("*/*"));
             } else {
                 assert!(head.contains("\r\nUser-Agent: WxRust/0.1.5\r\n"));
@@ -287,6 +300,11 @@ async fn deployment() {
                         assert!(head.contains("\r\nX-Opaque-Id: 42\r\n"));
                         assert!(head.contains("\r\nX-Module-id: one\r\nx-MODULE-ID: two\r\n"));
                         assert!(head.contains("\r\nx-Inner-ID: 42\r\n"));
+                        assert!(
+                            head.contains("\r\nX-FILE-id: one\r\nx-File-ID: two\r\n"),
+                            "{head}"
+                        );
+                        assert!(head.contains("\r\nx-Other-ID: external\r\n"));
                         let fields: Vec<_> = head
                             .lines()
                             .filter(|line| line.to_ascii_lowercase().starts_with("x-factory-id:"))

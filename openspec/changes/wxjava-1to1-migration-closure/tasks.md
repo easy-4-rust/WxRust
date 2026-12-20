@@ -123,6 +123,8 @@
 
 - [x] T043 验证原版 HeaderName 的跨函数和跨线程捕获、同名键隔离、有界回退及客户端兼容性。见[跨函数拼写验收](../../../docs/verification/cross-function-headers-2026-12-20.md)。
 
+- [x] T044 集中声明上传模块，验证跨文件未标注工厂与写入、条件编译、文件边界和增量构建。见[跨文件捕获验收](../../../docs/verification/upload-modules-2026-12-20.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

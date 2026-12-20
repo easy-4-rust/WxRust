@@ -183,6 +183,7 @@ jobs:
           # 原版回调只增加一行属性，函数体和类型导入保持原样。
           sed '/^#\[tokio::test\]/i #[wx_rust_miniapp::preserve_upload_headers]' ../reqwest_original/tests/original.rs > tests/attribute.rs
           cargo test --locked --offline --test attribute
+          python3 ../check_upload_modules.py
           WXRUST_MINIAPP_UPLOAD_HEADER_NAMES='x-App-ID, X-APP-ID' cargo test --manifest-path ../reqwest_original/Cargo.toml --locked --offline --test original
           test ! -e .cargo
           git diff --exit-code -- Cargo.toml

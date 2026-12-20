@@ -1,10 +1,31 @@
 //! 原版 Reqwest 上传头名捕获。
+mod upload_modules;
+
 use proc_macro::TokenStream;
 use proc_macro2::{Ident, Span};
 use quote::{format_ident, quote};
 use std::collections::HashMap;
 use syn::visit_mut::{self, VisitMut};
 use syn::{Block, Expr, ExprClosure, Item, Pat, Stmt, parse_macro_input, parse_quote};
+
+/// 集中声明上传模块，返回保留自定义头名的模块定义。仅加载声明指向的包内 Rust 文件。
+/// 从 crate 根文件传入一个或多个 mod 声明，其子模块无需逐个添加属性。
+#[proc_macro]
+pub fn upload_modules(input: TokenStream) -> TokenStream {
+    upload_modules::expand(input.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// 解析编译器已启用的模块并返回其内容。由 upload_modules! 自动生成。
+#[proc_macro_attribute]
+#[doc(hidden)]
+pub fn __load_upload_module(args: TokenStream, input: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(input as syn::ItemMod);
+    upload_modules::load(args.into(), module)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
 
 /// 标注构造头名及写入头表的函数、impl 或共同的内联模块。无需属性参数。
 ///

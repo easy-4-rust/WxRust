@@ -8,7 +8,9 @@
 
 #[doc(hidden)]
 pub use wx_rust_common::util::http::UploadHeaderCapture as __UploadHeaderCapture;
-pub use wx_rust_upload_macros::preserve_upload_headers;
+#[doc(hidden)]
+pub use wx_rust_upload_macros::__load_upload_module;
+pub use wx_rust_upload_macros::{preserve_upload_headers, upload_modules};
 
 pub mod api;
 pub mod bean;
