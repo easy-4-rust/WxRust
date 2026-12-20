@@ -23,6 +23,7 @@ mod upload {
             Ok(())
         })
     }
+}
 ```
 
 把 `make_key("x-App-ID")` 和 `make_key("X-APP-id")` 返回的两个键按顺序传给 `hook`，SDK 自建上传会分别发送 `x-App-ID: one` 和 `X-APP-id: two`。原生头表查询仍然不区分大小写。
