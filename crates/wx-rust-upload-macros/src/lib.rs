@@ -1,5 +1,8 @@
 //! 原版 Reqwest 上传头名捕获。
+mod constructors;
 mod upload_modules;
+
+use constructors::Constructors;
 
 use proc_macro::TokenStream;
 use proc_macro2::{Ident, Span};
@@ -40,7 +43,8 @@ pub fn __load_upload_module(args: TokenStream, input: TokenStream) -> TokenStrea
 ///
 /// 支持直接操作 headers_mut() 或其局部借用的 insert、append、try_insert、
 /// try_append 和 retain。支持跨函数传递、克隆通过 HeaderName::from_bytes、
-/// HeaderName::from_str 或 parse::<HeaderName>() 创建的自定义键。
+/// HeaderName::from_str、from_lowercase、try_from 或 parse::<HeaderName>() 创建的自定义键。
+/// 也支持显式声明 HeaderName 的局部 parse()、try_into() 转换。
 /// 构造点未标注、名称存储不可区分或记录已淘汰时，沿用原有回退。
 #[proc_macro_attribute]
 pub fn preserve_upload_headers(args: TokenStream, item: TokenStream) -> TokenStream {
@@ -103,60 +107,6 @@ fn instrument(sig: &mut syn::Signature, block: &mut Block) {
     // 先保留原有局部字节关联，再处理可能流向其他函数的构造表达式。
     capture.visit_block_mut(block);
     Constructors.visit_block_mut(block);
-}
-
-/// 关联原生构造结果与原名。对应 Java: BasicHeader#getName。
-struct Constructors;
-
-impl VisitMut for Constructors {
-    fn visit_item_mut(&mut self, _: &mut Item) {
-        // 嵌套声明已在第一遍用独立作用域展开。
-    }
-
-    fn visit_expr_mut(&mut self, expr: &mut Expr) {
-        visit_mut::visit_expr_mut(self, expr);
-        let capture = quote!(::wx_rust_miniapp::__UploadHeaderCapture);
-        match expr {
-            Expr::Call(call) if call.args.len() == 1 => {
-                let Expr::Path(path) = &*call.func else {
-                    return;
-                };
-                let mut parts = path.path.segments.iter().rev();
-                let Some(method) = parts.next() else { return };
-                if !parts.next().is_some_and(|s| s.ident == "HeaderName") {
-                    return;
-                }
-                let parser = if method.ident == "from_bytes" {
-                    quote!(parse_bytes)
-                } else if method.ident == "from_str" {
-                    quote!(parse_text)
-                } else {
-                    return;
-                };
-                let attrs = &call.attrs;
-                let input = &call.args[0];
-                *expr = parse_quote!(#(#attrs)* #capture::#parser(#input, #path));
-            }
-            Expr::MethodCall(call) if call.method == "parse" && call.args.is_empty() => {
-                let Some(args) = &call.turbofish else { return };
-                let Some(syn::GenericArgument::Type(syn::Type::Path(ty))) = args.args.first()
-                else {
-                    return;
-                };
-                if ty
-                    .path
-                    .segments
-                    .last()
-                    .is_some_and(|s| s.ident == "HeaderName")
-                {
-                    let attrs = &call.attrs;
-                    let input = &call.receiver;
-                    *expr = parse_quote!(#(#attrs)* #capture::parse_text(&(#input), |s| s.parse::<#ty>()));
-                }
-            }
-            _ => {}
-        }
-    }
 }
 
 /// 仅在标注函数内跟踪局部借用和原始字节。对应 Java: HttpRequest#setHeader / addHeader。

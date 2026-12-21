@@ -6,6 +6,9 @@
 
 #![forbid(unsafe_code)]
 
+mod upload_header_source;
+#[doc(hidden)]
+pub use upload_header_source::UploadHeaderSource as __UploadHeaderSource;
 #[doc(hidden)]
 pub use wx_rust_common::util::http::UploadHeaderCapture as __UploadHeaderCapture;
 #[doc(hidden)]

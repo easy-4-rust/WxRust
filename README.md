@@ -161,6 +161,8 @@ Adding the SDK alone cannot recover casing discarded by the stock `HeaderName` c
 
 If your application already builds a template with `UploadRequestExt` and copies its native headers into an upload, a normal `cargo build` with the updated SDK preserves verifiable spellings without an entry macro. A bare normalized `HeaderName` carries no original spelling. See [template reuse and limitations](docs/verification/upload-template-headers-2026-12-21.md).
 
+If a function or module already captures upload headers, updating the SDK also captures supported `HeaderName::try_from`, `from_lowercase`, and explicitly typed local `parse` and `try_into` calls. No new entry macro is needed. See [conversion support and limits](docs/verification/header-conversions-2026-12-21.md).
+
 Add `#[wx_rust_miniapp::preserve_upload_headers]` to the function that creates your interceptor. This captures custom names at supported writes while keeping the original crates.io Request, HeaderMap and function body. Run a normal cargo build without a header environment variable, aliases, tools or patches. See the [attribute example and limits](docs/verification/attribute-headers-2026-12-20.md).
 
 For automatic discovery, replace the module list with `wx_rust_miniapp::auto_upload_modules!();` at the crate root. Use a trusted `src/uploads/` directory. Its direct module roots become private modules at the call site. See [directory selection and rebuild behavior](docs/verification/auto-upload-modules-2026-12-21.md).

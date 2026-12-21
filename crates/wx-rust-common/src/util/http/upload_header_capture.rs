@@ -57,6 +57,17 @@ impl UploadHeaderCapture {
         parse(raw).map(|key| upload_header_origins::remember(raw.as_bytes(), key))
     }
 
+    /// 将转换前提取的原名与原生成功结果关联。保留自定义转换和恒等转换的错误类型。
+    pub fn converted<E>(
+        raw: Option<Vec<u8>>,
+        result: Result<HeaderName, E>,
+    ) -> Result<HeaderName, E> {
+        match raw {
+            Some(bytes) => result.map(|key| upload_header_origins::remember(&bytes, key)),
+            None => result,
+        }
+    }
+
     /// 执行原生写入并原样返回结果。只有写入成功且原名验证通过时才更新记录。
     pub fn write<K: UploadHeaderKey + http::header::IntoHeaderName, R>(
         headers: &mut HeaderMap,

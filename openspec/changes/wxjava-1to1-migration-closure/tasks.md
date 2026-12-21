@@ -131,6 +131,8 @@
 
 - [x] T047 验证独立构造原版 HeaderName 的信息边界，隔离原生覆盖、删除及筛选后的同名旧记录。见[无来源对照与限制](../../../docs/verification/independent-header-names-2026-12-21.md)。任意无来源拼写恢复仍不受支持。
 
+- [x] T048 在已有捕获作用域内补齐原版 HeaderName 转换前捕获，验证原生错误、单次求值及独立无宏边界。见[归一化前捕获验收](../../../docs/verification/header-conversions-2026-12-21.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。
