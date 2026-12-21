@@ -7,6 +7,7 @@
 mod apache_multipart_serializer;
 mod apache_upload_body;
 mod apache_upload_source;
+mod captured_value;
 pub mod http_client_type;
 pub mod http_response_proxy;
 mod hyper_upload_client;

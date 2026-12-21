@@ -1,12 +1,26 @@
 //! 对应 Java HttpRequest#setHeader / addHeader 的字符串头名写入。
+use super::captured_value::CapturedValue;
 use crate::error::WxErrorException;
 use crate::http::HttpRequestInterceptor;
 use http::header::{HeaderMap, HeaderName, HeaderValue};
 use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::sync::Weak;
+
+/// 请求内的存储身份索引。只保留键、原名和存活标识的弱引用，不持有头值。Rust 专用。
+type Records = HashMap<(usize, usize), (HeaderName, String, Weak<()>)>;
+const MAX_RECORDS: usize = 32768;
+
+/// 记录已观察到创建的实际键。值被原生覆盖不改变此前核验过的键身份。
+#[derive(Default)]
+struct CaptureState {
+    keys: HashMap<usize, HeaderName>,
+    values: Records,
+}
 
 tokio::task_local! {
     // 仅在同步拦截器链运行期间存在，离开作用域（包括出错）即恢复外层状态。
-    static SPELLINGS: (usize, RefCell<HeaderMap<String>>);
+    static SPELLINGS: (usize, RefCell<CaptureState>);
 }
 
 /// 在写入请求头时保留字符串原名。对应 Java: org.apache.hc.core5.http.HttpRequest。
@@ -50,18 +64,25 @@ fn write_header(
         .map_err(|_| WxErrorException::Http("invalid upload header name".into()))?;
     let headers = request.headers_mut();
     let invalid = |_| WxErrorException::Http("too many upload headers".into());
-    // 当前上传已有逐值收集。仅为作用域外准备的请求模板保留可随克隆传递的来源。
-    let value = if owns(headers) {
+    let active = owns(headers);
+    let value = if active {
         value
     } else {
         super::upload_template_value::bind(headers, &key, name, value)
     };
-    if append {
-        headers.try_append(key.clone(), value).map_err(invalid)?;
+    let apply = |headers: &mut HeaderMap, value| {
+        let result = if append {
+            headers.try_append(key.clone(), value).map(|_| ())
+        } else {
+            headers.try_insert(key.clone(), value).map(|_| ())
+        };
+        (result.is_ok(), result.map_err(invalid))
+    };
+    if active {
+        write_known(headers, &key, name, value, apply)
     } else {
-        headers.try_insert(key.clone(), value).map_err(invalid)?;
+        apply(headers, value).1
     }
-    record(headers, key, name, append)
 }
 
 pub(super) fn owns(headers: &HeaderMap) -> bool {
@@ -70,48 +91,170 @@ pub(super) fn owns(headers: &HeaderMap) -> bool {
         .unwrap_or(false)
 }
 
-pub(super) fn with_names(headers: &HeaderMap, edit: impl FnOnce(&mut HeaderMap<String>)) {
-    if owns(headers) {
-        SPELLINGS.with(|(_, state)| edit(&mut state.borrow_mut()));
+fn identity(bytes: &[u8]) -> (usize, usize) {
+    (bytes.as_ptr().addr(), bytes.len())
+}
+
+/// 对当前上传执行一次已知来源的原生写入。成功后关联实际存活的键和完整值存储。
+pub(super) fn write_known<R>(
+    headers: &mut HeaderMap,
+    key: &HeaderName,
+    name: &str,
+    value: HeaderValue,
+    apply: impl FnOnce(&mut HeaderMap, HeaderValue) -> (bool, R),
+) -> R {
+    // 标准头共享静态名称。不能依据其他键的值或相同文本认领预先存在的键。
+    if HeaderName::from_bytes(name.as_bytes())
+        .is_ok_and(|other| std::ptr::eq(other.as_str(), key.as_str()))
+    {
+        return apply(headers, untracked(value)).1;
+    }
+    let Some((marked, weak)) = CapturedValue::mark(&value) else {
+        return apply(headers, untracked(value)).1;
+    };
+    let id = identity(marked.as_bytes());
+    let existing = headers.contains_key(key);
+    let (ok, result) = apply(headers, marked);
+    if ok {
+        // 覆盖已占用条目时 http 可能沿用第一次的键；按头表中的实际键验证。
+        let stored = headers
+            .try_entry(key)
+            .ok()
+            .map(|e| e.key().clone())
+            .or_else(|| headers.keys().find(|k| *k == key).cloned());
+        if let Some(stored) = stored {
+            let trusted = SPELLINGS.with(|(_, state)| {
+                let keys = &mut state.borrow_mut().keys;
+                let address = stored.as_str().as_ptr().addr();
+                if !existing && keys.len() < MAX_RECORDS {
+                    keys.insert(address, stored.clone());
+                }
+                keys.get(&address)
+                    .is_some_and(|known| std::ptr::eq(known.as_str(), stored.as_str()))
+            });
+            if trusted {
+                remember(id, stored, name.to_owned(), weak);
+            }
+        }
+    }
+    result
+}
+
+fn remember(id: (usize, usize), key: HeaderName, name: String, weak: Weak<()>) {
+    SPELLINGS.with(|(_, state)| {
+        let records = &mut state.borrow_mut().values;
+        // 清理已释放的存储，暂时移出当前头表的克隆仍有机会被恢复。
+        if records.len() >= 32 && records.len() == records.capacity() {
+            records.retain(|_, (_, _, life)| life.strong_count() > 0);
+        }
+        if records.len() < MAX_RECORDS {
+            records.insert(id, (key, name, weak));
+        }
+    });
+}
+
+/// 写入无来源的键时，避免值的克隆继续携带同一请求中旧的拼写标识。
+pub(super) fn untracked(value: HeaderValue) -> HeaderValue {
+    if SPELLINGS.with(|(_, state)| {
+        state
+            .borrow()
+            .values
+            .contains_key(&identity(value.as_bytes()))
+    }) && let Ok(mut detached) = HeaderValue::from_bytes(value.as_bytes())
+    {
+        detached.set_sensitive(value.is_sensitive());
+        return detached;
+    }
+    value
+}
+
+/// 已观察的 retain 只允许编辑值。保留谓词执行前的键名，不跨用户回调持有借用。
+pub(super) fn retain_value(
+    key: &HeaderName,
+    value: &mut HeaderValue,
+    keep: &mut dyn FnMut(&HeaderName, &mut HeaderValue) -> bool,
+) -> bool {
+    let id = identity(value.as_bytes());
+    let previous = SPELLINGS.with(|(_, state)| {
+        state
+            .borrow()
+            .values
+            .get(&id)
+            .filter(|(stored, _, life)| {
+                life.strong_count() > 0 && std::ptr::eq(stored.as_str(), key.as_str())
+            })
+            .map(|(_, name, life)| (name.clone(), life.clone()))
+    });
+    let retained = keep(key, value);
+    // 未知位置可能被替换为先前移除项的克隆，不能把旧标识转给新位置。
+    if retained && previous.is_none() && identity(value.as_bytes()) != id {
+        *value = untracked(value.clone());
+    }
+    if retained
+        && let Some((name, life)) = previous
+        && (life.strong_count() == 0 || identity(value.as_bytes()) != id)
+        && let Some((marked, weak)) = CapturedValue::mark(value)
+    {
+        remember(identity(marked.as_bytes()), key.clone(), name, weak);
+        *value = marked;
+    }
+    retained
+}
+
+/// 原生代码可能重复使用同一值，筛选前先排除无法定位的重复身份。
+pub(super) fn before_retain(headers: &HeaderMap) {
+    SPELLINGS.with(|(_, state)| discard_duplicates(headers, &mut state.borrow_mut().values));
+}
+
+fn discard_duplicates(headers: &HeaderMap, records: &mut Records) {
+    // 同一存储被多次追加时无法判断哪个位置仍对应原写入，整组重复身份回退。
+    let mut seen = HashSet::new();
+    for (key, value) in headers.iter() {
+        let id = identity(value.as_bytes());
+        if records
+            .get(&id)
+            .is_some_and(|(stored, _, _)| std::ptr::eq(stored.as_str(), key.as_str()))
+            && !seen.insert(id)
+        {
+            records.remove(&id);
+        }
     }
 }
 
-pub(super) fn record(
+fn surviving_names(
     headers: &HeaderMap,
-    key: HeaderName,
-    name: &str,
-    append: bool,
-) -> Result<(), WxErrorException> {
+    mut records: Records,
+) -> Result<HeaderMap<String>, WxErrorException> {
+    let mut names = HeaderMap::default();
+    if records.is_empty() {
+        return Ok(names);
+    }
+    discard_duplicates(headers, &mut records);
     let invalid = |_| WxErrorException::Http("too many upload headers".into());
-    let owner = std::ptr::from_ref(headers).addr();
-    // 普通 Reqwest 请求不在收集作用域内，只执行标准写入。
-    SPELLINGS
-        .try_with(|(current, state)| {
-            // 拦截器可能同时构建其他请求。地址只用于本次同步调用内比较，不保存或解引用。
-            if *current != owner {
-                return Ok(());
+    for key in headers.keys() {
+        let mut missing = 0;
+        for value in headers.get_all(key) {
+            let id = identity(value.as_bytes());
+            let spelling = records
+                .get(&id)
+                .filter(|(stored, _, life)| {
+                    life.strong_count() > 0 && std::ptr::eq(stored.as_str(), key.as_str())
+                })
+                .map(|(_, name, _)| name.clone());
+            let Some(name) = spelling else {
+                missing += 1;
+                continue;
+            };
+            records.remove(&id);
+            // 只补齐已知位置之前的空位。整组未知时保留原有配置及模板回退。
+            for _ in 0..missing {
+                names.try_append(key, title_case(key)).map_err(invalid)?;
             }
-            let mut names = state.borrow_mut();
-            if append {
-                let previous = headers.get_all(&key).iter().count() - 1;
-                let recorded = names.get_all(&key).iter().count();
-                if previous < recorded {
-                    names.remove(&key);
-                }
-                // 与直接 HeaderMap 操作混用时，未知位置保留默认标题式拼写。
-                let start = if previous < recorded { 0 } else { recorded };
-                for _ in start..previous {
-                    names
-                        .try_append(key.clone(), title_case(&key))
-                        .map_err(invalid)?;
-                }
-                names.try_append(key, name.to_owned()).map_err(invalid)?;
-            } else {
-                names.try_insert(key, name.to_owned()).map_err(invalid)?;
-            }
-            Ok(())
-        })
-        .unwrap_or(Ok(()))
+            missing = 0;
+            names.try_append(key, name).map_err(invalid)?;
+        }
+    }
+    Ok(names)
 }
 
 fn title_case(key: &HeaderName) -> String {
@@ -151,13 +294,16 @@ pub(super) fn capture(
     let result = SPELLINGS.sync_scope(
         (
             std::ptr::from_ref(request.headers()).addr(),
-            RefCell::new(HeaderMap::default()),
+            RefCell::new(CaptureState::default()),
         ),
         || {
             for interceptor in interceptors {
                 interceptor(request)?;
             }
-            Ok::<_, WxErrorException>(SPELLINGS.with(|(_, state)| state.take()))
+            surviving_names(
+                request.headers(),
+                SPELLINGS.with(|(_, state)| state.take().values),
+            )
         },
     );
     // 即使拦截器失败，也要释放当前请求的收集状态。

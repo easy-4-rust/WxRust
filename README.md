@@ -157,6 +157,8 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 Preserve native HeaderMap names on MiniApp uploads
 
+Adding the SDK alone cannot recover casing discarded by the stock `HeaderName` constructor. When native writes and recorded spellings coexist, default uploads check the surviving keys and values to avoid assigning stale spellings to independently rebuilt headers. See the [loopback comparison and limits](docs/verification/independent-header-names-2026-12-21.md).
+
 If your application already builds a template with `UploadRequestExt` and copies its native headers into an upload, a normal `cargo build` with the updated SDK preserves verifiable spellings without an entry macro. A bare normalized `HeaderName` carries no original spelling. See [template reuse and limitations](docs/verification/upload-template-headers-2026-12-21.md).
 
 Add `#[wx_rust_miniapp::preserve_upload_headers]` to the function that creates your interceptor. This captures custom names at supported writes while keeping the original crates.io Request, HeaderMap and function body. Run a normal cargo build without a header environment variable, aliases, tools or patches. See the [attribute example and limits](docs/verification/attribute-headers-2026-12-20.md).

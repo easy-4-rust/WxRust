@@ -129,6 +129,8 @@
 
 - [x] T046 在原版 Reqwest 下免入口宏复用可核验的模板头名，验证克隆、覆盖、逐值隔离与不可恢复边界。见[模板拼写复用验收](../../../docs/verification/upload-template-headers-2026-12-21.md)。
 
+- [x] T047 验证独立构造原版 HeaderName 的信息边界，隔离原生覆盖、删除及筛选后的同名旧记录。见[无来源对照与限制](../../../docs/verification/independent-header-names-2026-12-21.md)。任意无来源拼写恢复仍不受支持。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

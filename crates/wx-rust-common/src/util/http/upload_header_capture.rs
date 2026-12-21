@@ -1,8 +1,7 @@
 //! 函数属性展开时使用的原生头表操作。仅在当前自建上传的同步回调内记录。
 use super::upload_header_origins;
-use super::upload_request_ext::{owns, record, with_names};
+use super::upload_request_ext::{before_retain, owns, retain_value, untracked, write_known};
 use http::header::{HeaderMap, HeaderName, HeaderValue, InvalidHeaderName};
-use std::collections::HashMap;
 
 /// 对应 Java: BasicHeader#getName。区分字符串原名和已归一化的键。
 #[doc(hidden)]
@@ -63,64 +62,35 @@ impl UploadHeaderCapture {
         headers: &mut HeaderMap,
         input: (K, Option<&[u8]>),
         value: HeaderValue,
-        append: bool,
+        _append: bool,
         apply: impl FnOnce(&mut HeaderMap, K, HeaderValue) -> (bool, R),
     ) -> R {
         let (key, raw) = input;
         if !owns(headers) {
             return apply(headers, key, value).1;
         }
-        let original = key.original(raw);
-        let (ok, result) = apply(headers, key, value);
-        if ok && let Some((normalized, spelling)) = original {
-            // 未知来源的覆盖写入使旧记录失效，追加则保留已有值的位置。
-            let reset = match spelling {
-                Some(name) => record(headers, normalized.clone(), &name, append).is_err(),
-                // remove/clear 可由未标注代码执行；追加后只有一个值表示旧记录已失效。
-                None => !append || headers.get_all(&normalized).iter().nth(1).is_none(),
-            };
-            if reset {
-                with_names(headers, |names| {
-                    names.remove(normalized);
-                });
-            }
+        if let Some((normalized, Some(name))) = key.original(raw) {
+            write_known(headers, &normalized, &name, value, |map, value| {
+                apply(map, key, value)
+            })
+        } else {
+            apply(headers, key, untracked(value)).1
         }
-        result
     }
 
-    /// 让调用方的原生 retain 执行一次谓词。只记录位置，不复制或比较头值。
+    /// 执行原生筛选一次。收集结束后按实际存活的键值匹配，无需按旧位置推断。
     pub fn retain(
         headers: &mut HeaderMap,
         mut keep: impl FnMut(&HeaderName, &mut HeaderValue) -> bool,
         apply: impl FnOnce(&mut HeaderMap, &mut dyn FnMut(&HeaderName, &mut HeaderValue) -> bool),
     ) {
-        if !owns(headers) {
-            return apply(headers, &mut keep);
+        if owns(headers) {
+            before_retain(headers);
+            apply(headers, &mut |key, value| {
+                retain_value(key, value, &mut keep)
+            });
+        } else {
+            apply(headers, &mut keep);
         }
-        // 用户谓词可能嵌套调用其他拦截器，执行期间不借用任务局部的记录表。
-        let mut decisions = HashMap::<HeaderName, Vec<bool>>::new();
-        apply(headers, &mut |key, value| {
-            let retained = keep(key, value);
-            decisions.entry(key.clone()).or_default().push(retained);
-            retained
-        });
-        with_names(headers, |names| {
-            for (key, mask) in decisions {
-                if mask.iter().all(|keep| *keep) || !names.contains_key(&key) {
-                    continue;
-                }
-                let surviving: Vec<_> = names
-                    .get_all(&key)
-                    .iter()
-                    .zip(mask)
-                    .filter(|(_, keep)| *keep)
-                    .map(|(name, _)| name.clone())
-                    .collect();
-                names.remove(&key);
-                for name in surviving {
-                    names.append(key.clone(), name);
-                }
-            }
-        });
     }
 }

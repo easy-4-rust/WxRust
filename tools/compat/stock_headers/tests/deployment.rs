@@ -242,7 +242,18 @@ async fn deployment() {
             .unwrap();
         WxMaServiceImpl::new_arc_with_http_client_and_interceptors(config, client, vec![hook])
     } else {
-        WxMaServiceImpl::new_arc_with_interceptors(config, vec![hook])
+        let mut hooks = vec![hook];
+        if case == "attribute" {
+            hooks.push(Arc::new(|request| {
+                request.set_upload_header("x-Transfer-ID", HeaderValue::from_static("first"))?;
+                request
+                    .headers_mut()
+                    .append("X-TRANSFER-id", HeaderValue::from_static("second"));
+                Ok(())
+            }));
+            hooks.push(mixed(HeaderName::from_bytes(b"X-CLONE-id").unwrap()));
+        }
+        WxMaServiceImpl::new_arc_with_interceptors(config, hooks)
     };
     service.wx_ma_config().update_access_token("fixture", 7200);
     let mut previous = String::new();
@@ -314,6 +325,9 @@ async fn deployment() {
                             head.contains("\r\nx-Auto-ID: one\r\nX-AUTO-id: two\r\n"),
                             "{head}"
                         );
+                        assert!(head.contains("\r\nX-Clone-Id: same\r\n"));
+                        assert!(head.contains("\r\nx-Keep-ID: edited\r\n"));
+                        assert!(head.contains("\r\nX-Transfer-Id: first\r\n"));
                         let fields: Vec<_> = head
                             .lines()
                             .filter(|line| line.to_ascii_lowercase().starts_with("x-factory-id:"))
@@ -358,4 +372,31 @@ async fn deployment() {
         .unwrap();
         assert_eq!(reply.unwrap(), "{}");
     }
+}
+
+#[wx_rust_miniapp::preserve_upload_headers]
+fn mixed(unknown: HeaderName) -> HttpRequestInterceptor {
+    Arc::new(move |request: &mut reqwest::Request| {
+        let headers = request.headers_mut();
+        headers.insert("x-Clone-ID", HeaderValue::from_static("same"));
+        let value = headers["x-clone-id"].clone();
+        headers.insert(&unknown, value);
+        headers.insert("x-Keep-ID", HeaderValue::from_static("original"));
+        let mut saved = None;
+        headers.retain(|key, value| {
+            if key == "x-transfer-id" {
+                if let Some(previous) = saved.take() {
+                    *value = previous;
+                } else {
+                    saved = Some(value.clone());
+                    return false;
+                }
+            }
+            if key == "x-keep-id" {
+                *value = HeaderValue::from_static("edited");
+            }
+            true
+        });
+        Ok(())
+    })
 }
