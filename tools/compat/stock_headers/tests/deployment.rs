@@ -12,6 +12,8 @@ use wx_rust_miniapp::api::WxMaService;
 use wx_rust_miniapp::api::r#impl::WxMaServiceImpl;
 use wx_rust_miniapp::config::r#impl::WxMaDefaultConfig;
 
+wx_rust_miniapp::auto_upload_modules!();
+
 wx_rust_miniapp::upload_modules! {
     mod unmarked;
     #[cfg_attr(all(), path = "unmarked/extra.rs")]
@@ -97,6 +99,7 @@ fn interceptor(unknown: HeaderName, raw: String, opaque: HeaderName) -> HttpRequ
     let files = std::thread::spawn(|| unmarked::keys("x-File-ID"))
         .join()
         .unwrap();
+    let auto_keys = auto_factory::keys("x-Auto-ID");
     let other_key = extra::another_key();
     let pair = helpers::Factory::pair("X-Module-id");
     assert_eq!(helpers::unrelated(HeaderMap::new())["x-module-id"], "local");
@@ -153,6 +156,7 @@ fn interceptor(unknown: HeaderName, raw: String, opaque: HeaderName) -> HttpRequ
         headers.append(&unknown, value.clone());
         helpers::apply(headers, &pair);
         unmarked::writer::write(headers, &files);
+        auto_writer::apply(headers, &auto_keys);
         headers.insert(&other_key, HeaderValue::from_static("external"));
         let write_other = |req: &mut reqwest::Request| {
             req.headers_mut().insert("x-custom-ID", value);
@@ -278,6 +282,7 @@ async fn deployment() {
                 assert_eq!(field("user-agent"), Some("external"));
                 assert_eq!(field("x-module-id"), Some("one"));
                 assert_eq!(field("x-file-id"), Some("one"));
+                assert_eq!(field("x-auto-id"), Some("one"));
                 assert_eq!(field("accept"), Some("*/*"));
             } else {
                 assert!(head.contains("\r\nUser-Agent: WxRust/0.1.5\r\n"));
@@ -305,6 +310,10 @@ async fn deployment() {
                             "{head}"
                         );
                         assert!(head.contains("\r\nx-Other-ID: external\r\n"));
+                        assert!(
+                            head.contains("\r\nx-Auto-ID: one\r\nX-AUTO-id: two\r\n"),
+                            "{head}"
+                        );
                         let fields: Vec<_> = head
                             .lines()
                             .filter(|line| line.to_ascii_lowercase().starts_with("x-factory-id:"))

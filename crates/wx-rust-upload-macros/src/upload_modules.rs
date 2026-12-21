@@ -1,4 +1,6 @@
-//! 只按调用方列出的模块声明读取 Rust 文件，不遍历源码目录。
+//! 显式声明和可选的单目录发现共用同一个上传模块加载器。
+mod discovery;
+pub(super) use discovery::discover;
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use std::path::{Path, PathBuf};
@@ -15,16 +17,19 @@ fn manifest_dir() -> Result<PathBuf> {
         .map_err(|e| error(&e.to_string()))
 }
 
+fn call_site(root: &Path) -> Result<PathBuf> {
+    let source = proc_macro::Span::call_site()
+        .local_file()
+        .ok_or_else(|| error("请从包内的 Rust 源文件调用上传模块宏"))?;
+    let source = source.canonicalize().map_err(|e| error(&e.to_string()))?;
+    Ok(relative(root, &source)?.to_owned())
+}
+
 pub(super) fn expand(input: TokenStream) -> Result<TokenStream> {
     let root = manifest_dir()?;
+    let source = call_site(&root)?;
+    let dir = source.parent().ok_or_else(|| error("无法确定模块目录"))?;
     let parse = |input: ParseStream<'_>| {
-        let source = proc_macro::Span::call_site()
-            .local_file()
-            .ok_or_else(|| error("请从包内的 Rust 源文件调用 upload_modules!"))?;
-        let source = source.canonicalize().map_err(|e| error(&e.to_string()))?;
-        let dir = relative(&root, &source)?
-            .parent()
-            .ok_or_else(|| error("无法确定模块目录"))?;
         let mut output = TokenStream::new();
         while !input.is_empty() {
             let module: ItemMod = input.parse()?;

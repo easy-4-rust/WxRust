@@ -8,6 +8,15 @@ use std::collections::HashMap;
 use syn::visit_mut::{self, VisitMut};
 use syn::{Block, Expr, ExprClosure, Item, Pat, Stmt, parse_macro_input, parse_quote};
 
+/// 自动发现调用文件旁 uploads 目录的模块，返回保留原始头名的私有模块定义。
+/// 可传包内相对目录字符串。仅选择可信源码目录，且不要重复声明其中的模块。
+#[proc_macro]
+pub fn auto_upload_modules(input: TokenStream) -> TokenStream {
+    upload_modules::discover(input.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
 /// 集中声明上传模块，返回保留自定义头名的模块定义。仅加载声明指向的包内 Rust 文件。
 /// 从 crate 根文件传入一个或多个 mod 声明，其子模块无需逐个添加属性。
 #[proc_macro]
@@ -17,7 +26,7 @@ pub fn upload_modules(input: TokenStream) -> TokenStream {
         .into()
 }
 
-/// 解析编译器已启用的模块并返回其内容。由 upload_modules! 自动生成。
+/// 解析编译器已启用的模块并返回其内容。由上传模块宏自动生成。
 #[proc_macro_attribute]
 #[doc(hidden)]
 pub fn __load_upload_module(args: TokenStream, input: TokenStream) -> TokenStream {

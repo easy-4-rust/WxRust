@@ -158,6 +158,8 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 在创建拦截器的函数上增加一行 `#[wx_rust_miniapp::preserve_upload_headers]`，即可在写入时捕获原版 HeaderMap 的自定义头名。保留原版 reqwest::Request 和函数体，普通 cargo build 无需头名环境变量、别名、额外工具或补丁。支持的写法见[函数属性示例及限制](docs/verification/attribute-headers-2026-12-20.md)。
 
+如需自动发现，在包入口用 `wx_rust_miniapp::auto_upload_modules!();` 替换模块清单。宏将可信的 `src/uploads/` 目录下的直接模块根加载为调用处的私有模块。详见[目录选择和增量构建说明](docs/verification/auto-upload-modules-2026-12-21.md)。
+
 多个独立文件可以在包入口统一声明 `wx_rust_miniapp::upload_modules! { mod factory; mod writer; }`，替换原来的模块声明。选中模块及其子模块内的工厂和拦截器无需逐个标注。详见[跨文件示例与边界](docs/verification/upload-modules-2026-12-20.md)。
 
 头名由其他函数构造时，给构造函数和写入函数分别添加 `#[wx_rust_miniapp::preserve_upload_headers]`，或在共同的内联模块上只加一次。跨线程移动、克隆和借用原版 HeaderName 的示例及限制见[跨函数捕获](docs/verification/cross-function-headers-2026-12-20.md)。

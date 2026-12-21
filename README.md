@@ -159,6 +159,8 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 Add `#[wx_rust_miniapp::preserve_upload_headers]` to the function that creates your interceptor. This captures custom names at supported writes while keeping the original crates.io Request, HeaderMap and function body. Run a normal cargo build without a header environment variable, aliases, tools or patches. See the [attribute example and limits](docs/verification/attribute-headers-2026-12-20.md).
 
+For automatic discovery, replace the module list with `wx_rust_miniapp::auto_upload_modules!();` at the crate root. Use a trusted `src/uploads/` directory. Its direct module roots become private modules at the call site. See [directory selection and rebuild behavior](docs/verification/auto-upload-modules-2026-12-21.md).
+
 For separate files, put the existing module declarations inside `wx_rust_miniapp::upload_modules! { mod factory; mod writer; }` at the crate root. This covers the selected modules and their children without annotating individual functions. See the [multi-file example and limits](docs/verification/upload-modules-2026-12-20.md).
 
 When a helper builds the key, apply the attribute to both the constructor and writer, or once on their enclosing inline module. See [cross-function capture and limits](docs/verification/cross-function-headers-2026-12-20.md) for moving and cloning stock HeaderName values across threads.
