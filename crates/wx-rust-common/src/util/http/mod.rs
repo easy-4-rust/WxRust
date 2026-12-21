@@ -21,6 +21,7 @@ mod upload_header_capture;
 mod upload_header_names;
 mod upload_header_origins;
 mod upload_request_ext;
+mod upload_template_value;
 pub mod uri_util;
 pub mod wx_dns_resolver;
 

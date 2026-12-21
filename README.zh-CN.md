@@ -156,6 +156,8 @@ wx-rust-mp = { git = "https://github.com/easy-4-rust/WxRust", branch = "main" }
 
 ### 5.4 小程序上传保留原生 HeaderMap 头名
 
+已有模板通过 `UploadRequestExt` 写入头名、拦截器再复制原生头表时，升级 SDK 后普通 `cargo build` 即可自动复用能核验的拼写，入口无需加宏。完全由原版 `HeaderName` 归一化且没有来源记录的名称仍按原规则发送。详见[模板复用条件与回环测试](docs/verification/upload-template-headers-2026-12-21.md)。
+
 在创建拦截器的函数上增加一行 `#[wx_rust_miniapp::preserve_upload_headers]`，即可在写入时捕获原版 HeaderMap 的自定义头名。保留原版 reqwest::Request 和函数体，普通 cargo build 无需头名环境变量、别名、额外工具或补丁。支持的写法见[函数属性示例及限制](docs/verification/attribute-headers-2026-12-20.md)。
 
 如需自动发现，在包入口用 `wx_rust_miniapp::auto_upload_modules!();` 替换模块清单。宏将可信的 `src/uploads/` 目录下的直接模块根加载为调用处的私有模块。详见[目录选择和增量构建说明](docs/verification/auto-upload-modules-2026-12-21.md)。

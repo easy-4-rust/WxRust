@@ -127,6 +127,8 @@
 
 - [x] T045 自动发现上传模块，验证无清单跨文件捕获、增量重建、目录隔离与冲突诊断。见[自动发现验收](../../../docs/verification/auto-upload-modules-2026-12-21.md)。
 
+- [x] T046 在原版 Reqwest 下免入口宏复用可核验的模板头名，验证克隆、覆盖、逐值隔离与不可恢复边界。见[模板拼写复用验收](../../../docs/verification/upload-template-headers-2026-12-21.md)。
+
 ## 执行约束
 
 - 每个 WP 独立验证、独立记录。

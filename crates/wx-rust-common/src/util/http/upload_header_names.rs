@@ -1,3 +1,4 @@
+use super::upload_template_value;
 use crate::error::WxErrorException;
 use hyper::http::Extensions;
 use reqwest::header::{HeaderMap, HeaderName};
@@ -100,6 +101,9 @@ impl UploadHeaderNames {
                     n if n == values => names.extend(spellings.iter().cloned()),
                     _ => {}
                 }
+            } else if Self::custom(key) {
+                // 同名值必须全部能验证，部分记录不能移位或复用于其他值。
+                upload_template_value::extend(&mut names, headers, key);
             }
         }
         names
@@ -111,7 +115,11 @@ impl UploadHeaderNames {
         automatic: &HeaderMap<String>,
         fallback: &HeaderMap<String>,
     ) -> Result<(), WxErrorException> {
-        if self.names.is_empty() && automatic.is_empty() && fallback.is_empty() {
+        if self.names.is_empty()
+            && automatic.is_empty()
+            && fallback.is_empty()
+            && !upload_template_value::initialized()
+        {
             return Ok(());
         }
         let names = self.spellings(request.headers(), automatic, fallback);
@@ -227,6 +235,38 @@ mod tests {
                 "x-Other-ID",
                 "x-Other-ID"
             ]
+        );
+    }
+
+    #[test]
+    fn template_names_respect_existing_configuration_and_captures() {
+        use super::super::UploadRequestExt;
+        use reqwest::header::{HeaderMap, HeaderValue};
+        let mut template =
+            reqwest::Request::new(reqwest::Method::GET, "http://localhost".parse().unwrap());
+        template
+            .set_upload_header("x-Pre-ID", HeaderValue::from_static("old"))
+            .unwrap();
+        template
+            .set_upload_header("X-PRE-id", HeaderValue::from_static("new"))
+            .unwrap();
+        let headers = template.headers().clone();
+        drop(template);
+        let config = UploadHeaderNames::default();
+        let empty = HeaderMap::default();
+        let fallback = UploadHeaderNames::parse_environment("x-PRE-Id").unwrap();
+        let mut automatic = HeaderMap::default();
+        automatic.insert("x-pre-id", "X-pre-ID".into());
+        assert_eq!(config.spellings(&headers, &empty, &empty), ["X-PRE-id"]);
+        assert_eq!(config.spellings(&headers, &empty, &fallback), ["x-PRE-Id"]);
+        assert_eq!(
+            config.spellings(&headers, &automatic, &fallback),
+            ["X-pre-ID"]
+        );
+        let explicit = UploadHeaderNames::new(vec!["x-Pre-id".into()]).unwrap();
+        assert_eq!(
+            explicit.spellings(&headers, &automatic, &fallback),
+            ["x-Pre-id"]
         );
     }
 

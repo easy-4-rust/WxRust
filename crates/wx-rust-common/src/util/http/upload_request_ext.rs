@@ -50,6 +50,12 @@ fn write_header(
         .map_err(|_| WxErrorException::Http("invalid upload header name".into()))?;
     let headers = request.headers_mut();
     let invalid = |_| WxErrorException::Http("too many upload headers".into());
+    // 当前上传已有逐值收集。仅为作用域外准备的请求模板保留可随克隆传递的来源。
+    let value = if owns(headers) {
+        value
+    } else {
+        super::upload_template_value::bind(headers, &key, name, value)
+    };
     if append {
         headers.try_append(key.clone(), value).map_err(invalid)?;
     } else {
